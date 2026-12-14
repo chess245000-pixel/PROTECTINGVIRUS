@@ -12,7 +12,7 @@ button{background:#0284c7;color:#fff;border:0;border-radius:8px;padding:11px 15p
 .muted,small{color:var(--muted)}.pill{display:inline-block;border:1px solid #16758b;color:#8af0ff;border-radius:99px;padding:4px 10px;font-size:12px}
 .notice{background:#302817;border-left:3px solid var(--amber);padding:12px;border-radius:7px;color:#fde68a}
 .status{padding:10px;background:#071a2d;border-radius:8px;margin:12px 0;overflow-wrap:anywhere}
-.device{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:12px;margin:9px 0}.icon{font-size:25px}.radar{position:relative;width:min(260px,80vw);aspect-ratio:1;margin:16px auto;border-radius:50%;border:1px solid #2d819b;background:repeating-radial-gradient(circle,transparent 0 24px,rgba(77,229,255,.22) 25px 26px),linear-gradient(135deg,#092b3d,#071827);overflow:hidden}.radar:before{content:"";position:absolute;inset:0;background:conic-gradient(from 0deg,transparent 0deg,rgba(77,229,255,.25) 35deg,transparent 75deg);border-radius:50%;animation:sweep 4s linear infinite}.radar:after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;background:var(--cyan);transform:translate(-50%,-50%);box-shadow:0 0 14px var(--cyan)}@keyframes sweep{to{transform:rotate(360deg)}}.radar-note{text-align:center;color:var(--muted)}.info{flex:1;min-width:0}.info strong,.info small{display:block;overflow-wrap:anywhere}
+.device{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:12px;margin:9px 0}.icon{font-size:25px}.radar{position:relative;width:min(260px,80vw);aspect-ratio:1;margin:16px auto;border-radius:50%;border:1px solid #2d819b;background:repeating-radial-gradient(circle,transparent 0 24px,rgba(77,229,255,.22) 25px 26px),linear-gradient(135deg,#092b3d,#071827);overflow:hidden}.radar:before{content:"";position:absolute;inset:0;background:conic-gradient(from 0deg,transparent 0deg,rgba(77,229,255,.25) 35deg,transparent 75deg);border-radius:50%;animation:sweep 4s linear infinite}.radar:after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;background:var(--cyan);transform:translate(-50%,-50%);box-shadow:0 0 14px var(--cyan)}@keyframes sweep{to{transform:rotate(360deg)}}.radar-note{text-align:center;color:var(--muted)}.radar-blip{position:absolute;z-index:2;width:10px;height:10px;border-radius:50%;background:#86efac;border:2px solid #e7fff0;box-shadow:0 0 12px #86efac;transform:translate(-50%,-50%)}.radar-blip:after{content:"";position:absolute;inset:-6px;border:1px solid #86efac;border-radius:50%;animation:blip 2s ease-out infinite}@keyframes blip{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.8);opacity:0}}.radar-count{font-weight:700;color:var(--green)}.info{flex:1;min-width:0}.info strong,.info small{display:block;overflow-wrap:anywhere}
 ul{padding-left:22px}footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}a{color:#7dd3fc}
 </style>
 input:focus,button:focus{outline:2px solid var(--cyan);outline-offset:2px}
@@ -27,7 +27,7 @@ input:focus,button:focus{outline:2px solid var(--cyan);outline-offset:2px}
 </header>
 <section class="card">
 <h2>1. Radar — select available Bluetooth devices</h2>
-<div class="radar" aria-label="Decorative radar animation"></div><p class="radar-note">Radar animation · dots are not live detections</p>
+<div id="radarVisual" class="radar" role="img" aria-label="Radar display showing devices selected by you"></div><p class="radar-note"><span id="radarCount" class="radar-count">0 selected devices</span><br>Green blips represent devices you selected in the browser picker. Their positions are visual only, not real direction or distance.</p>
 <p>Press the button to open your browser's Bluetooth picker. Repeat it to add more devices to your session list. The browser picker—not this animation—shows the devices available for selection. Select the device by its displayed name, if available. The browser and operating system control which devices appear.</p>
 <p class="notice"><b>Range note:</b> Bluetooth's practical range varies with the phone, accessories, walls, interference and radio conditions. This page cannot enforce or verify a 10-metre radius, and it cannot list every phone nearby. The browser's picker is the source of available devices.</p>
 <button id="choose">Scan / Add Bluetooth device</button>
@@ -89,7 +89,31 @@ const shareStatus=document.getElementById('shareStatus');
 let currentDevice=null;
 const selectedDevices=new Map();
 const radarList=document.getElementById('radarList');
-function renderRadarList(){radarList.replaceChildren();if(selectedDevices.size===0){const p=document.createElement('p');p.className='muted';p.textContent='No devices selected yet. Use Scan / Add Bluetooth device.';radarList.append(p);return;}for(const device of selectedDevices.values()){const row=document.createElement('div');row.className='device';const icon=document.createElement('span');icon.className='icon';icon.textContent='📡';const info=document.createElement('div');info.className='info';const name=document.createElement('strong');name.textContent=device.name||'Name not shared by device';const state=document.createElement('small');state.textContent='Selected with browser permission · not proof of distance';info.append(name,state);row.append(icon,info);radarList.append(row);}}
+function renderRadarList(){
+  radarList.replaceChildren();
+  const visual=document.getElementById('radarVisual');
+  visual.querySelectorAll('.radar-blip').forEach(el=>el.remove());
+  document.getElementById('radarCount').textContent=selectedDevices.size+' selected device'+(selectedDevices.size===1?'':'s');
+  if(selectedDevices.size===0){
+    const p=document.createElement('p');p.className='muted';p.textContent='No devices selected yet. Use Scan / Add Bluetooth device.';radarList.append(p);return;
+  }
+  let i=0;const total=selectedDevices.size;
+  for(const device of selectedDevices.values()){
+    const angle=(2*Math.PI*i/Math.max(total,1))-.5*Math.PI;
+    const radius=total===1?0.28:(total===2?0.36:0.30);
+    const blip=document.createElement('span');blip.className='radar-blip';
+    blip.style.left=(50+Math.cos(angle)*radius*100)+'%';
+    blip.style.top=(50+Math.sin(angle)*radius*100)+'%';
+    blip.title=device.name||'Selected Bluetooth device';blip.setAttribute('aria-label',blip.title);
+    visual.append(blip);
+    const row=document.createElement('div');row.className='device';
+    const icon=document.createElement('span');icon.className='icon';icon.textContent='📡';
+    const info=document.createElement('div');info.className='info';
+    const name=document.createElement('strong');name.textContent=device.name||'Name not shared by device';
+    const state=document.createElement('small');state.textContent='Picked by you in the browser · marker does not show distance';
+    info.append(name,state);row.append(icon,info);radarList.append(row);i++;
+  }
+}
 function status(text){statusEl.textContent=text;}
 function clearDetails(){details.replaceChildren();}
 function renderDevice(device){
