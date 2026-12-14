@@ -96,7 +96,7 @@ body.baasha-circuit:before{background:repeating-linear-gradient(0deg,transparent
 body.baasha-circuit:after{background:linear-gradient(90deg,transparent,#00f0d0,#6ef9ff,transparent);box-shadow:0 0 18px #00d9d188}
 body.baasha-circuit .panel,body.baasha-circuit section,body.baasha-circuit .card,body.baasha-circuit .feature-card{border-color:#14616a!important;box-shadow:0 0 24px #00d9d015,inset 0 0 18px #00aeb10a}
 body.baasha-circuit h1,body.baasha-circuit h2,body.baasha-circuit h3{color:#a9fbff}
-#baashaCinematicOpen{margin:16px 6px 0;padding:12px 18px;border:1px solid #25e7e0;background:linear-gradient(110deg,#042c31,#071316);color:#caffff;font-weight:800;letter-spacing:1.5px;cursor:pointer;box-shadow:0 0 20px #00d9d933;text-transform:uppercase}
+#baashaCinematicOpen{display:inline-block;margin:16px 6px 0;padding:12px 18px;border:1px solid #25e7e0;background:linear-gradient(110deg,#042c31,#071316);color:#caffff;font-weight:800;letter-spacing:1.5px;cursor:pointer;box-shadow:0 0 20px #00d9d933;text-transform:uppercase;text-decoration:none}
 #baashaCinematicOpen:hover{box-shadow:0 0 30px #00e8df88;transform:translateY(-1px)}
 #baashaCinematic{position:fixed;inset:0;z-index:100000;background:#02090b;color:#d5fbff;overflow:hidden;display:none;isolation:isolate;font-family:Arial,Helvetica,sans-serif}
 #baashaCinematic.open{display:block}
@@ -163,7 +163,7 @@ body.baasha-circuit h1,body.baasha-circuit h2,body.baasha-circuit h3{color:#a9fb
 <p>BAASHA-INSPIRED • CINEMATIC RED & GOLD COMMAND MODE</p>
 <small>LIVE DEVICE TOOLS · EXPLICIT CONSENT · SECURE BY DESIGN</small>
 <div style="margin-top:18px;color:#ff7b86;font-size:11px;letter-spacing:2px">[ SYSTEM ONLINE ] — CINEMATIC VISUAL MODE · CONSENT REQUIRED</div>
-<button id="baashaCinematicOpen" type="button" aria-controls="baashaCinematic">▶ OPEN CINEMATIC INTERFACE</button>
+<a id="baashaCinematicOpen" href="./cinematic.html" target="_blank" rel="noopener noreferrer" aria-label="Open BAASHA cinematic animation in a separate page">▶ OPEN FULL-SCREEN CINEMATIC PAGE ↗</a>
 </header>
 
 <section class="card" id="baashaAssistant" aria-labelledby="baashaAssistantTitle">
@@ -696,7 +696,8 @@ if(wifiCheckButton){
     out.textContent=details.join(' ');
   });
 }
-\nconst transportStatus=document.getElementById('screenTransportStatus');
+
+const transportStatus=document.getElementById('screenTransportStatus');
 document.getElementById('selectWebRtcMode').addEventListener('click',()=>{
   transportStatus.textContent='Selected: WebRTC / internet screen sharing. The sharing device owner must approve the browser screen-capture prompt and each incoming viewer request.';
   document.getElementById('shareCodeBox').scrollIntoView({behavior:'smooth',block:'center'});
