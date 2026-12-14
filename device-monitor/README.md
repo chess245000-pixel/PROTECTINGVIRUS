@@ -8,6 +8,8 @@ A consent-based health telemetry dashboard for devices you own or administer. It
 - API key authentication uses constant-time comparison; API responses disable caching.
 - Security headers include no-sniff, frame restrictions, no-referrer, and a restrictive Content Security Policy.
 - JSON content-type, payload-size, required-field, device-ID, and registry-size validation.
+- Dashboard marks recently reporting devices as `Recent` and devices older than 45 seconds as `Stale` (a status estimate, not proof the device is offline).
+- Dashboard includes an authenticated `Forget` action after confirmation; it removes only the server's in-memory record and does not stop/uninstall the companion agent.
 - Dashboard API supports authenticated removal of a device's in-memory record (`DELETE /api/devices/<device_id>`).
 - Server stores telemetry in memory only; restarting it clears the registry.
 - Companion agent v2 blocks plain HTTP to non-local hosts; remote telemetry must use HTTPS.
