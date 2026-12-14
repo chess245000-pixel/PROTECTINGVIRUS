@@ -89,9 +89,53 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
 .baasha-row input{flex:1;min-width:180px;background:#090807;color:#fff;border:1px solid #75442b;padding:12px}
 .baasha-tag{font-size:12px;color:#d8bd83}
 
+
+/* BAASHA cinematic interface inspired by the supplied teal circuit intro */
+body.baasha-circuit{background:radial-gradient(ellipse at 72% 48%,#073a40 0%,#031719 38%,#020708 78%);color:#d8fbff}
+body.baasha-circuit:before{background:repeating-linear-gradient(0deg,transparent 0 5px,rgba(38,244,230,.035) 6px 7px),linear-gradient(125deg,transparent 35%,rgba(10,197,205,.12) 48%,transparent 59%);opacity:.9}
+body.baasha-circuit:after{background:linear-gradient(90deg,transparent,#00f0d0,#6ef9ff,transparent);box-shadow:0 0 18px #00d9d188}
+body.baasha-circuit .panel,body.baasha-circuit section,body.baasha-circuit .card,body.baasha-circuit .feature-card{border-color:#14616a!important;box-shadow:0 0 24px #00d9d015,inset 0 0 18px #00aeb10a}
+body.baasha-circuit h1,body.baasha-circuit h2,body.baasha-circuit h3{color:#a9fbff}
+#baashaCinematicOpen{margin:16px 6px 0;padding:12px 18px;border:1px solid #25e7e0;background:linear-gradient(110deg,#042c31,#071316);color:#caffff;font-weight:800;letter-spacing:1.5px;cursor:pointer;box-shadow:0 0 20px #00d9d933;text-transform:uppercase}
+#baashaCinematicOpen:hover{box-shadow:0 0 30px #00e8df88;transform:translateY(-1px)}
+#baashaCinematic{position:fixed;inset:0;z-index:100000;background:#02090b;color:#d5fbff;overflow:hidden;display:none;isolation:isolate;font-family:Arial,Helvetica,sans-serif}
+#baashaCinematic.open{display:block}
+#baashaCinematic .cine-bg{position:absolute;inset:-20%;background:radial-gradient(ellipse at 75% 40%,#0a5258aa,transparent 45%),radial-gradient(ellipse at 25% 85%,#08727a55,transparent 40%),linear-gradient(135deg,#010506,#041619 50%,#010506);animation:cineDrift 13s ease-in-out infinite alternate}
+#baashaCinematic .cine-hex{position:absolute;inset:-10%;opacity:.24;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='100' viewBox='0 0 88 100'%3E%3Cpath d='M22 1L43 13V37L22 49L1 37V13Z M66 51L87 63V87L66 99L45 87V63Z' fill='none' stroke='%2347dce2' stroke-width='1'/%3E%3C/svg%3E");background-size:88px 100px;mask-image:radial-gradient(ellipse at 55% 55%,#000 0%,transparent 78%);animation:cineHex 32s linear infinite}
+#baashaCinematic .cine-beam{position:absolute;width:45vw;height:140vh;top:-20vh;left:40%;transform:rotate(25deg);background:linear-gradient(90deg,transparent,#1be5e122,#b3ffff25,transparent);filter:blur(14px);animation:cineBeam 8s ease-in-out infinite alternate}
+#baashaCinematic .cine-circuit{position:absolute;inset:0;opacity:.38;background:repeating-linear-gradient(0deg,transparent 0 54px,#2de3e01c 55px 56px),repeating-linear-gradient(90deg,transparent 0 84px,#2de3e014 85px 86px);mask-image:linear-gradient(90deg,#000,transparent 80%)}
+#baashaCinematic .cine-scan{position:absolute;left:0;right:0;height:2px;top:-3px;background:linear-gradient(90deg,transparent,#38f5ed,#c8ffff,transparent);box-shadow:0 0 24px #18f2e7;animation:cineScan 6s linear infinite}
+#baashaCinematic .cine-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+#baashaCinematic .cine-content{max-width:900px;position:relative}
+#baashaCinematic .cine-eyebrow{font-size:clamp(10px,1.4vw,14px);letter-spacing:.42em;color:#4cece5;text-transform:uppercase}
+#baashaCinematic .cine-title{font-size:clamp(54px,13vw,150px);font-weight:900;letter-spacing:.08em;line-height:1;margin:20px 0;color:#d8ffff;text-shadow:0 0 10px #00e8de,0 0 36px #00c9d888;animation:cineFlicker 5s infinite}
+#baashaCinematic .cine-sub{letter-spacing:.2em;font-size:clamp(10px,1.5vw,16px);color:#9ed9dc}
+#baashaCinematic .cine-line{height:1px;max-width:460px;margin:28px auto;background:linear-gradient(90deg,transparent,#3ce9e2,transparent);box-shadow:0 0 14px #21d9d4}
+#baashaCinematic .cine-status{font-size:11px;letter-spacing:.2em;color:#54c7c8}
+#baashaCinematic .cine-orbit{position:absolute;width:min(72vw,700px);aspect-ratio:1;border:1px solid #2be4dd35;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 70px #00e2df0b,inset 0 0 70px #00e2df0b;animation:cineOrbit 25s linear infinite}
+#baashaCinematic .cine-orbit:before,#baashaCinematic .cine-orbit:after{content:"";position:absolute;inset:9%;border:1px dashed #36dcd733;border-radius:50%}
+#baashaCinematic .cine-orbit:after{inset:22%;border-style:solid;border-color:#36dcd722;transform:rotateX(65deg) rotate(30deg)}
+#baashaCinematic .cine-close{position:absolute;top:20px;right:20px;z-index:5;border:1px solid #4cece577;background:#031316dd;color:#caffff;padding:12px 16px;font-weight:700;letter-spacing:1px;cursor:pointer}
+#baashaCinematic .cine-corner{position:absolute;bottom:24px;left:24px;right:24px;display:flex;justify-content:space-between;gap:12px;color:#4ca7aa;font-size:10px;letter-spacing:.14em}
+@keyframes cineDrift{from{transform:translate3d(-2%,1%,0) scale(1)}to{transform:translate3d(2%,-2%,0) scale(1.08)}}
+@keyframes cineHex{to{background-position:176px 200px}}
+@keyframes cineBeam{from{transform:translateX(-30%) rotate(25deg);opacity:.25}to{transform:translateX(55%) rotate(25deg);opacity:.8}}
+@keyframes cineScan{to{transform:translateY(105vh)}}
+@keyframes cineFlicker{0%,96%,100%{opacity:1}97%{opacity:.78}98%{opacity:.96}}
+@keyframes cineOrbit{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#baashaCinematic *,body.baasha-circuit:before,body.baasha-circuit:after{animation:none!important;scroll-behavior:auto!important}}
+
 </style>
 </head>
 <body>
+
+<div id="baashaCinematic" aria-hidden="true" role="dialog" aria-modal="true" aria-label="BAASHA cinematic interface">
+  <div class="cine-bg" aria-hidden="true"></div><div class="cine-hex" aria-hidden="true"></div><div class="cine-beam" aria-hidden="true"></div><div class="cine-circuit" aria-hidden="true"></div><div class="cine-scan" aria-hidden="true"></div><div class="cine-orbit" aria-hidden="true"></div>
+  <button class="cine-close" id="baashaCinematicClose" type="button">✕ BACK TO BAASHA</button>
+  <div class="cine-center"><div class="cine-content"><div class="cine-eyebrow">NEXT GENERATION VISUAL SYSTEM</div><div class="cine-title">BAASHA</div><div class="cine-sub">CYBER • CIRCUITS • DIGITAL ATMOSPHERE</div><div class="cine-line"></div><div class="cine-status">VISUAL INTERFACE ACTIVE // NO DEVICE ACCESS IS PERFORMED HERE</div></div></div>
+  <div class="cine-corner"><span>BAASHA // VISUAL MODE</span><span>TEAL CIRCUIT SEQUENCE</span></div>
+</div>
+
 
 <div id="bootIntro" role="dialog" aria-modal="true" aria-label="Cinematic cyber opening">
   <div class="boot-grid" aria-hidden="true"></div>
@@ -119,6 +163,7 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
 <p>BAASHA-INSPIRED • CINEMATIC RED & GOLD COMMAND MODE</p>
 <small>LIVE DEVICE TOOLS · EXPLICIT CONSENT · SECURE BY DESIGN</small>
 <div style="margin-top:18px;color:#ff7b86;font-size:11px;letter-spacing:2px">[ SYSTEM ONLINE ] — CINEMATIC VISUAL MODE · CONSENT REQUIRED</div>
+<button id="baashaCinematicOpen" type="button" aria-controls="baashaCinematic">▶ OPEN CINEMATIC INTERFACE</button>
 </header>
 
 <section class="card" id="baashaAssistant" aria-labelledby="baashaAssistantTitle">
@@ -781,6 +826,20 @@ viewScreenBtn.addEventListener('click',()=>{
   });
   viewerPeer.on('error',err=>{if(timeoutId)clearTimeout(timeoutId);const kind=err&&err.type?err.type:'unknown';setViewerStatus(kind==='peer-unavailable'?'Share code is invalid, expired, or the sharing device is offline. Generate a new code on the sharing device.':'Signaling error ['+kind+']. Check internet access, browser extensions, and try again.');try{viewerPeer.destroy();}catch(e){}viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;});
 });
+
+
+/* Cinematic page controls */
+(function(){
+  const openBtn=document.getElementById('baashaCinematicOpen');
+  const closeBtn=document.getElementById('baashaCinematicClose');
+  const overlay=document.getElementById('baashaCinematic');
+  if(!openBtn||!closeBtn||!overlay)return;
+  function openCine(){overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');document.body.classList.add('baasha-circuit');closeBtn.focus();}
+  function closeCine(){overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');document.body.classList.remove('baasha-circuit');openBtn.focus();}
+  openBtn.addEventListener('click',openCine);
+  closeBtn.addEventListener('click',closeCine);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&overlay.classList.contains('open'))closeCine();});
+})();
 
 </script>
 </body>
