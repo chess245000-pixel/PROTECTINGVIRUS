@@ -37,6 +37,8 @@ input:focus,button:focus{outline:2px solid var(--cyan);outline-offset:2px}
 <button id="disconnect" class="secondary" disabled>Disconnect</button>
 <div id="status" class="status" role="status" aria-live="polite">Ready. No device selected.</div>
 <div id="details"></div>
+<button id="pairedScreen" class="secondary">📱 Paired Device Screen</button>
+<div id="pairedScreenStatus" class="status" role="status" aria-live="polite">Bluetooth connection does not provide screen access. The phone owner must approve screen sharing first.</div>
 </section>
 <section class="card">
 <h2>2. Share this website with the device owner</h2>
@@ -154,6 +156,13 @@ connectBtn.addEventListener('click',async()=>{
     status('Bluetooth GATT connection established. This is not screen or full phone access.');
     connectBtn.disabled=true;
   }catch(err){status('Connection failed or was declined: '+(err&&err.message?err.message:err));}
+});
+document.getElementById('pairedScreen').addEventListener('click',()=>{
+  const target=document.getElementById('pairedScreenStatus');
+  const viewer=document.getElementById('screenCode');
+  document.getElementById('shareCodeBox').scrollIntoView({behavior:'smooth',block:'center'});
+  target.textContent='Screen access is not included with Bluetooth pairing. On the Android phone, its owner must start an approved screen share and provide the share code. Then enter that code in the viewer below.';
+  if(viewer){setTimeout(()=>viewer.focus(),350);}
 });
 document.getElementById('clearList').addEventListener('click',()=>{selectedDevices.clear();renderRadarList();status('Radar list cleared. This does not change operating-system Bluetooth pairings.');});
 disconnectBtn.addEventListener('click',()=>{
