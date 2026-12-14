@@ -180,7 +180,19 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
 </section>
 
 <section class="card">
-<h2>04 // Access control & privacy protocols</h2>
+<h2>04 // Z+ PRIVACY & ACCESS CONTROL</h2>
+<div class="notice"><b>DATA-PRIVACY FACTS:</b> This page does not read or transmit your laptop files, contacts, messages, saved passwords, or clipboard contents automatically. Bluetooth code requests only the browser-selected device connection and the two optional services listed in the scanner. Screen sharing sends the selected screen video to an approved viewer; that video necessarily leaves the sharing device while the session is active.</div>
+<ul>
+<li><b>Bluetooth is not a file-transfer feature here:</b> this page does not write data to Bluetooth characteristics or upload Bluetooth service data to a server.</li>
+<li><b>Screen-share consent:</b> the sharing device must approve the browser's screen-capture prompt, then explicitly approve each incoming viewer request. Declined requests receive no screen stream.</li>
+<li><b>Encrypted media:</b> WebRTC encrypts the screen media stream in transit using DTLS-SRTP when the browser's standard WebRTC implementation is used. Encryption does not prevent the approved viewer from seeing or recording what is shared.</li>
+<li><b>Signaling disclosure:</b> this demo uses a public PeerJS signaling service to help devices find each other. Connection metadata and the temporary peer code may pass through that service; do not treat this as a private, self-hosted signaling system.</li>
+<li><b>Minimum sharing:</b> close private apps and notifications before sharing. Press Stop sharing or stop the browser's screen-capture prompt to end access immediately.</li>
+<li><b>No absolute guarantee:</b> browser pages cannot guarantee that no data ever leaves a device. The screen video intentionally goes to the approved viewer, and the website's hosting/signaling providers process the traffic needed for the service.</li>
+</ul>
+</section>
+<section class="card">
+<h2>05 // Access control & privacy protocols</h2>
 <ul>
 <li>The radar list contains only devices you explicitly select through the browser picker during this page session; it is not a list of all nearby or previously paired devices.</li>
 <li>A web page cannot enumerate the phone's complete system-level Bluetooth pairing list.</li>
@@ -452,8 +464,13 @@ startScreenShareBtn.addEventListener('click',async()=>{
     });
     screenPeer.on('call',call=>{
       if(!screenStream){call.close();return;}
+      // Require a fresh, explicit owner approval for every viewer connection.
+      let approved=false;
+      try{approved=window.confirm('SCREEN ACCESS REQUEST\\nA device is requesting to view this screen.\\n\\nAllow this viewer now? Only approve if you recognize and trust the person.');}catch(e){approved=false;}
+      if(!approved){call.close();setShareStatus('A screen-view request was declined. Your screen remains private.');return;}
       call.answer(screenStream);
       viewerPeers.add(call);
+      setShareStatus('A viewer was explicitly approved. Screen sharing is active; use Stop sharing at any time.');
       call.on('close',()=>viewerPeers.delete(call));
     });
     screenPeer.on('error',err=>{
