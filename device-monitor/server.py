@@ -30,7 +30,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;bor
 <div class="panel"><b>Dashboard access</b><p class="muted">Enter the shared API key configured on the server. Data is held in server memory only.</p>
 <input id="key" type="password" placeholder="SCG API key" autocomplete="off"><button id="save">Connect dashboard</button>
 <span id="status" class="muted">Not connected</span></div>
-<div class="grid"><div class="stat">Connected devices<strong id="count">0</strong></div><div class="stat">Last update<strong id="last">—</strong></div><div class="stat">Data mode<strong>Health telemetry</strong></div></div>
+<div class="grid"><div class="stat">Registered devices<strong id="count">0</strong></div><div class="stat">Last update<strong id="last">—</strong></div><div class="stat">Data mode<strong>Health telemetry</strong></div></div>
 <div class="panel"><h2>Registered devices</h2><div class="muted">Only devices running the companion agent after local owner approval appear here.</div>
 <div class="wrap"><table><thead><tr><th>Device</th><th>Operating system</th><th>Local IP</th><th>Agent time</th><th>Last seen</th><th>Health</th><th>Action</th></tr></thead><tbody id="rows"><tr><td colspan="7">Connect to load data.</td></tr></tbody></table></div></div>
 <div class="panel"><h2>Recent reports received by this server</h2><div class="muted">This shows telemetry submitted by the companion agent—not all network traffic from the device.</div><div id="reports">No reports yet.</div></div>
