@@ -1,0 +1,90 @@
+name: Validate SHIVAM CYBER GUARD
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "android-ble-peripheral/**"
+      - ".github/workflows/validate-scg.yml"
+  pull_request:
+    paths:
+      - "index.html"
+      - "android-ble-peripheral/**"
+      - ".github/workflows/validate-scg.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web-check:
+    name: Check website JavaScript and BLE UUID wiring
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Syntax-check inline JavaScript
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b(?![^>]*\\bsrc=)[^>]*>(.*?)</script\\s*>", html, flags=re.I | re.S)
+          if not scripts:
+              raise SystemExit("No inline JavaScript blocks found")
+          out = Path("/tmp/scg-js-check")
+          out.mkdir(exist_ok=True)
+          for index, script in enumerate(scripts, 1):
+              (out / f"inline-{index}.js").write_text(script, encoding="utf-8")
+          print(f"Extracted {len(scripts)} inline script blocks.")
+          PY
+          for file in /tmp/scg-js-check/*.js; do
+            node --check "$file"
+          done
+      - name: Check expected BLE integration strings
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          html = Path("index.html").read_text(encoding="utf-8")
+          required = [
+              'id="chooseScgPhone"',
+              "7c2e0001-8f2a-4c6d-a3b1-5e7d9a0c1000",
+              "7c2e0002-8f2a-4c6d-a3b1-5e7d9a0c1000",
+              "selectBluetoothDevice(true)",
+              "SCG Phone Peripheral verified"
+          ]
+          missing = [item for item in required if item not in html]
+          if missing:
+              raise SystemExit("Missing expected BLE integration: " + ", ".join(missing))
+          print("BLE website integration checks passed.")
+          PY
+
+  android-build:
+    name: Build Android BLE companion
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-ble-peripheral
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Install Android SDK platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Assemble debug APK
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: scg-phone-ble-debug-apk
+          path: android-ble-peripheral/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
