@@ -35,6 +35,10 @@ def main():
         print("Consent not given. Exiting."); return
     if not API_KEY:
         print("Set SCG_API_KEY to the key printed by server.py."); return
+    try:
+        validate_server_url(SERVER)
+    except ValueError as e:
+        print("SECURITY CHECK:", e); return
     device_id=str(uuid.uuid5(uuid.NAMESPACE_DNS, socket.gethostname()+"-"+platform.node()))
     payload={"device_id":device_id,"hostname":socket.gethostname(),"system":platform.system(),
       "release":platform.release(),"local_ip":local_ip(),
@@ -53,5 +57,4 @@ def main():
 
 if __name__=="__main__":
     try: main()
-    except KeyboardInterrupt: print("
-Stopped.")
+    except KeyboardInterrupt: print("\\nStopped.")
