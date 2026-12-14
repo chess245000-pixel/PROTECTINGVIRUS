@@ -329,8 +329,8 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
   const savedEndpoint=()=>{try{return localStorage.getItem('baashaAiEndpoint')||'';}catch(e){return '';}};
   if(endpointInput)endpointInput.value=savedEndpoint();
   if(saveEndpoint)saveEndpoint.addEventListener('click',()=>{
-    const value=(endpointInput.value||'').trim().replace(/\\/$/,'');
-    if(value&&!/^https:\\/\\//i.test(value)){status.textContent='Endpoint must begin with https://';return;}
+    const value=(endpointInput.value||'').trim().replace(/\\/+$/,'');
+    if(value&&!value.startsWith('https://')){status.textContent='Endpoint must begin with https://';return;}
     try{if(value)localStorage.setItem('baashaAiEndpoint',value);else localStorage.removeItem('baashaAiEndpoint');status.textContent=value?'AI endpoint saved in this browser. Use “Test chat” by sending a message.':'AI endpoint cleared. Local commands remain available.';}catch(e){status.textContent='Could not save endpoint in this browser.';}
   });
   const run=async(raw)=>{
