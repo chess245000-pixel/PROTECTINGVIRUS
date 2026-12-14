@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHIVAM CYBER GUARD</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101f32;--line:#23415e;--blue:#38bdf8;--muted:#9fb5ca}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#102b43,var(--bg) 65%);color:#e5f3ff;font:15px/1.55 Arial,sans-serif;padding:20px}
+main{max-width:980px;margin:auto}header{text-align:center;padding:20px 8px 28px}h1{color:var(--blue);letter-spacing:2px;margin-bottom:4px}h2{margin-top:0}p{margin:8px 0}.muted,small{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.card{background:rgba(16,31,50,.95);border:1px solid var(--line);border-radius:15px;padding:19px;margin:14px 0;box-shadow:0 8px 24px #0002}
+.pill{display:inline-block;border:1px solid #176b7f;color:#67e8f9;border-radius:99px;padding:4px 10px;font-size:12px}
+.radar{height:190px;width:190px;border:2px solid #0e7490;border-radius:50%;margin:20px auto;display:grid;place-items:center;background:repeating-radial-gradient(circle,transparent 0 35px,#155e75 36px 37px);position:relative}
+.radar:before,.radar:after{content:"";position:absolute;background:#155e75}.radar:before{height:100%;width:1px}.radar:after{width:100%;height:1px}
+.radar span{z-index:1;background:#07111f;border:1px solid #0e7490;border-radius:99px;padding:8px 12px;color:#67e8f9}
+button{background:#0284c7;color:white;border:0;border-radius:8px;padding:11px 15px;cursor:pointer;font-weight:600}button:hover{background:#0369a1}
+input{padding:11px;border-radius:8px;border:1px solid #41627f;background:#071a2d;color:white;max-width:100%;width:100%;margin:5px 0 12px}
+.notice{background:#302817;border-left:3px solid #fbbf24;padding:12px;border-radius:7px;color:#fde68a}
+.hidden{display:none}.ok{color:#86efac}.result{overflow-wrap:anywhere;background:#071a2d;border-radius:8px;padding:12px;margin-top:10px}
+a{color:#7dd3fc}footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <span class="pill">HTML EDITION · NO PYTHON REQUIRED</span>
+  <h1>SHIVAM CYBER GUARD</h1>
+  <p>Network awareness & consent-based sharing guide</p>
+  <small>Open this file directly in your browser.</small>
+</header>
+
+<section class="card">
+  <h2>Security dashboard</h2>
+  <div class="grid">
+    <div><h3>Browser status</h3><p class="ok">Page is running</p><p class="muted">This static page does not need a Python server.</p></div>
+    <div><h3>Your network address</h3><p>This page cannot reliably read your computer's local IP address from a browser-only HTML file.</p><p class="muted">Check your device's Wi-Fi/network settings to view it.</p></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Network radar</h2>
+  <div class="radar"><span>THIS BROWSER</span></div>
+  <p class="muted" style="text-align:center">Illustration only. No nearby phones or devices are scanned, identified, or accessed.</p>
+</section>
+
+<section class="card">
+  <h2>Wi-Fi & internet wavelength reference</h2>
+  <p>Wi-Fi and mobile networks transmit data by encoding it onto electromagnetic radio waves.</p>
+  <div class="grid">
+    <div class="card"><h3>2.4 GHz Wi-Fi</h3><p>Wavelength: <b>about 12.5 cm</b></p></div>
+    <div class="card"><h3>5 GHz Wi-Fi</h3><p>Wavelength: <b>about 6 cm</b></p></div>
+    <div class="card"><h3>6 GHz Wi-Fi</h3><p>Wavelength: <b>about 5 cm</b></p></div>
+  </div>
+  <p class="muted">Formula: wavelength = speed of light ÷ frequency. Actual bands depend on your router, device, and local regulations.</p>
+</section>
+
+<section class="card">
+  <h2>Consent-based file sharing checklist</h2>
+  <p>This browser-only edition is a dashboard/demo and does not host or transfer files between devices.</p>
+  <ul>
+    <li>Share only files you deliberately choose.</li>
+    <li>Ask the recipient for permission before sharing.</li>
+    <li>Never place passwords or sensitive documents in a public folder.</li>
+    <li>Use a trusted, private network and stop sharing when finished.</li>
+  </ul>
+  <button id="showConsent" type="button">Read consent notice</button>
+  <div id="consent" class="result hidden">
+    <b>Consent notice</b>
+    <p>Continue only if you understand what is being shared and voluntarily agree. Closing this notice does not share any files.</p>
+    <button id="closeConsent" type="button">Close</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Quick safety notes</h2>
+  <ul>
+    <li>Use network tools only on devices and networks you own or are authorized to manage.</li>
+    <li>A normal website cannot freely scan nearby devices or read your Wi-Fi password.</li>
+    <li>This standalone HTML file does not create a live file-sharing server, detect devices, or write an activity log.</li>
+  </ul>
+  <p class="notice">For live multi-device sharing, a trusted server or an approved file-sharing service is required. A standalone index.html cannot safely replace those server-side features.</p>
+</section>
+<footer>SHIVAM CYBER GUARD · Standalone HTML version</footer>
+</main>
+<script>
+const show = document.getElementById('showConsent');
+const panel = document.getElementById('consent');
+show.addEventListener('click', () => panel.classList.remove('hidden'));
+document.getElementById('closeConsent').addEventListener('click', () => panel.classList.add('hidden'));
+</script>
+</body>
+</html>
