@@ -180,6 +180,12 @@ class MainActivity : Activity() {
             gattServer = manager.openGattServer(this, object : BluetoothGattServerCallback() {
                 override fun onServiceAdded(status: Int, addedService: BluetoothGattService) {
                     if (addedService.uuid != SERVICE_UUID) return
+                    if (!isStarting) {
+                        // The user may have stopped or left the app while Android was registering the service.
+                        try { gattServer?.close() } catch (_: Exception) {}
+                        gattServer = null
+                        return
+                    }
                     if (status != BluetoothGatt.GATT_SUCCESS) {
                         isStarting = false
                         try { gattServer?.close() } catch (_: Exception) {}
