@@ -124,16 +124,20 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
 <section class="card" id="baashaAssistant" aria-labelledby="baashaAssistantTitle">
   <span class="pill">BAASHA AI // VOICE COMMAND</span>
   <h2 id="baashaAssistantTitle">BAASHA ASSISTANT</h2>
-  <p>Talk or type a command to control supported SCG website features, hear responses, and ask what this browser session currently knows. Voice features depend on browser support.</p>
-  <div class="baasha-chat" id="baashaChat" role="log" aria-live="polite">BAASHA: Ready. Try “show Bluetooth”, “show Wi-Fi status”, “open screen sharing”, or “what data have you collected?”</div>
+  <p>Talk or type in Hindi or English. With the secure AI backend connected, BAASHA can answer general questions and apply supported page changes. Voice features depend on browser support.</p>
+  <div class="baasha-chat" id="baashaChat" role="log" aria-live="polite">BAASHA: Ready. Configure the secure AI endpoint below for real AI chat, or try a local command.</div>
+  <div class="baasha-row">
+    <input id="baashaEndpoint" type="url" autocomplete="url" placeholder="Secure AI Worker URL (https://…)" aria-label="Secure BAASHA AI endpoint">
+    <button id="baashaSaveEndpoint" type="button" class="secondary">Save AI endpoint</button>
+  </div>
   <div class="baasha-row">
     <input id="baashaCommand" type="text" autocomplete="off" placeholder="Type a command in Hindi or English…" aria-label="Command for BAASHA assistant">
-    <button id="baashaSend" type="button">Send command</button>
+    <button id="baashaSend" type="button">Send</button>
     <button id="baashaSpeak" type="button" class="secondary">🎙 Speak</button>
     <button id="baashaStopVoice" type="button" class="secondary">Stop voice</button>
   </div>
   <p class="baasha-tag" id="baashaAssistantStatus" role="status">Privacy: this starter assistant processes commands in this page. It does not secretly collect files, messages, passwords, contacts, or device contents.</p>
-  <div class="notice">Capability note: This is a local command assistant, not a connected large-language-model service yet. It can run the listed website actions and report session-visible data. A real open-ended AI that edits site code needs a secure backend/API; never put a secret API key in public GitHub Pages JavaScript.</div>
+  <div class="notice">Real AI setup: deploy the <code>baasha-ai-worker</code> folder as a Cloudflare Worker, add your provider key as the Worker secret <code>OPENAI_API_KEY</code>, then paste the Worker base URL above and save it. The key must never go in this public page. AI page actions are restricted to theme changes, opening supported sections, and adding plain-text notes; it does not edit or push source code.</div>
 </section>
 
 
@@ -264,111 +268,96 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!intro.classList.contains('boot-out'))closeIntro();});
 })();
 
-/* BAASHA safe, local command assistant. Only predefined website actions are executed. */
+/* BAASHA AI chat + strictly allowlisted page actions */
 (()=>{
-  const chat=document.getElementById('baashaChat');
-  const input=document.getElementById('baashaCommand');
-  const send=document.getElementById('baashaSend');
-  const speak=document.getElementById('baashaSpeak');
-  const stopVoice=document.getElementById('baashaStopVoice');
-  const assistantStatus=document.getElementById('baashaAssistantStatus');
+  const chat=document.getElementById('baashaChat'), input=document.getElementById('baashaCommand');
+  const send=document.getElementById('baashaSend'), speak=document.getElementById('baashaSpeak');
+  const stopVoice=document.getElementById('baashaStopVoice'), status=document.getElementById('baashaAssistantStatus');
+  const endpointInput=document.getElementById('baashaEndpoint'), saveEndpoint=document.getElementById('baashaSaveEndpoint');
   if(!chat||!input||!send)return;
-  let recognition=null;
-  const addLine=(who,msg)=>{
-    const line=document.createElement('div');
-    line.textContent=who+': '+msg;
-    chat.appendChild(line);
-    chat.scrollTop=chat.scrollHeight;
-  };
-  const say=(msg)=>{
-    addLine('BAASHA',msg);
-    if('speechSynthesis' in window){
-      try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(msg);u.lang=/[\u0900-\u097F]/.test(msg)?'hi-IN':'en-IN';window.speechSynthesis.speak(u);}catch(e){}
-    }
-  };
-  const clickIf=(id)=>{const el=document.getElementById(id);if(el){el.click();return true;}return false;};
+  let recognition=null, busy=false;
+  const history=[];
+  const allowedSections=new Set(['baashaAssistant','connectDevicePanel','capabilityStatus','wifiDiscoveryPanel','startScreenShare','share','choose']);
+  const addLine=(who,msg)=>{const line=document.createElement('div');line.textContent=who+': '+String(msg);chat.appendChild(line);chat.scrollTop=chat.scrollHeight;};
+  const say=(msg)=>{addLine('BAASHA',msg);if('speechSynthesis'in window){try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(msg));u.lang=/[\\u0900-\\u097F]/.test(String(msg))?'hi-IN':'en-IN';window.speechSynthesis.speak(u);}catch(e){}}};
   const go=(id)=>{const el=document.getElementById(id);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});return true;}return false;};
+  const clickIf=(id)=>{const el=document.getElementById(id);if(el){el.click();return true;}return false;};
   const report=()=>{
     const names=[...document.querySelectorAll('#radarList .device')].map(el=>el.innerText.trim()).filter(Boolean);
     const count=(document.getElementById('radarCount')||{}).textContent||'not reported';
     const btStatus=(document.getElementById('status')||{}).textContent||'not reported';
     const serviceStatus=(document.getElementById('serviceDetails')||{}).textContent||'not reported';
     const shareStatus=(document.getElementById('shareCodeBox')||{}).textContent||'not reported';
-    const online=navigator.onLine?'online':'offline';
-    const connected=/GATT connection established|Reconnected to/i.test(btStatus);
-    const sharing=/SCREEN SHARE ACTIVE|Permission approved/i.test(shareStatus);
-    const lines=[
-      'Current page/network: '+online+'.',
-      'Bluetooth devices visible in this page session: '+count+'.',
-      'Bluetooth status shown by the page: '+btStatus+'.',
-      'Bluetooth service details: '+serviceStatus+'.',
-      'Screen-sharing status shown by the page: '+(sharing?'a share was reported active by the page.':shareStatus)+'.',
-      'This report only reads status text visible in this page. It does not have access to a full nearby-device list, Wi-Fi router client list, private phone files, messages, passwords, or contacts.'
-    ];
+    const lines=['Browser network: '+(navigator.onLine?'online':'offline')+'.','Visible device count: '+count+'.','Bluetooth status: '+btStatus+'.','Bluetooth service details: '+serviceStatus+'.','Screen-sharing status: '+shareStatus+'.'];
     if(names.length)lines.push('Visible selected-device entries: '+names.join(' | '));
+    lines.push('Scope: this page cannot read private phone files, messages, passwords, contacts, a complete nearby-device list, or a Wi-Fi router client list.');
     return lines.join(' ');
   };
-  const run=(raw)=>{
+  const applyActions=(actions)=>{
+    if(!Array.isArray(actions))return;
+    for(const a of actions.slice(0,3)){
+      if(!a||typeof a.value!=='string')continue;
+      if(a.action==='theme'){
+        const colors={red:['#050505','#ed1c24','#d8ad58'],blue:['#050913','#3c8dff','#9fd5ff'],green:['#04100a','#20c879','#a9f5c8'],purple:['#0b0612','#a66bff','#e1c1ff']};
+        if(!Object.prototype.hasOwnProperty.call(colors,a.value))continue;
+        const c=colors[a.value],root=document.documentElement;
+        root.style.setProperty('--bg',c[0]);root.style.setProperty('--red',c[1]);root.style.setProperty('--gold',c[2]);
+        document.body.style.background='radial-gradient(ellipse at 50% 0%,'+c[1]+'55 0%, '+c[0]+' 65%)';
+        status.textContent='AI applied the '+a.value+' theme to this page session.';
+      }else if(a.action==='section'&&allowedSections.has(a.value)){
+        go(a.value);
+      }else if(a.action==='note'&&a.value.trim()&&a.value.length<=500){
+        let notes=document.getElementById('baashaNotes');
+        if(!notes){notes=document.createElement('section');notes.id='baashaNotes';notes.className='card';notes.innerHTML='<h2>BAASHA NOTES</h2>';document.getElementById('baashaAssistant').appendChild(notes);}
+        const note=document.createElement('p');note.textContent=a.value;notes.appendChild(note);
+      }
+    }
+  };
+  const localCommand=(raw)=>{
     const q=raw.trim().toLowerCase();
-    if(!q)return;
-    addLine('YOU',raw);
-    input.value='';
-    if(/what data|data collect|collected data|kya data|kaun sa data|report|session report|status report|data bata/.test(q)){
-      say(report());return;
-    }
-    if(/stop.*(voice|bol|awaz)|voice stop/.test(q)){
-      if('speechSynthesis' in window)window.speechSynthesis.cancel();
-      addLine('BAASHA','Voice playback stopped.');return;
-    }
-    if(/(bluetooth|ब्लूटूथ).*(open|show|dikha|kholo|section)|show.*bluetooth|bluetooth panel/.test(q)){
-      go('capabilityStatus');say('Bluetooth discovery section opened. Select a compatible device from the browser picker; ordinary phones may not appear.');return;
-    }
-    if(/(wifi|wi-fi|वाइ.?फाइ).*(status|check|show|dikha|network)|show.*wifi/.test(q)){
-      go('wifiDiscoveryPanel');
-      if(!clickIf('checkWifiStatus'))say('Wi-Fi status panel opened.');return;
-    }
-    if(/(screen share|share screen|screen sharing|screen wala|screen dekho|स्क्रीन शेयर)/.test(q)){
-      go('startScreenShare');say('Screen sharing section opened. The device owner must start sharing and approve the browser prompt.');return;
-    }
-    if(/(connect|pair|scan).*(device|bluetooth)|device scan|scan device/.test(q)){
-      go('choose');say('Bluetooth device picker section opened. Press Scan or Select BLE device and choose a device from the system picker.');return;
-    }
-    if(/(website link|share link|link bhej|copy link)/.test(q)){
-      go('share');say('Website link section opened. Use Share website link or Copy website link.');return;
-    }
-    if(/(clear|remove).*(session|device list|list)/.test(q)){
-      if(window.confirm('Clear only the selected-device list for this page session? This will not remove operating-system pairings.')){
-        clickIf('clearList');say('Selected-device session list cleared.');
-      }else say('Cancelled. No list was cleared.');
-      return;
-    }
-    if(/(help|commands|kya kar|what can you do|madad)/.test(q)){
-      say('I can open Bluetooth discovery, check the browser network status, open screen sharing, open the website-link section, clear the session list after confirmation, and report session-visible data. Try asking what data has been collected.');return;
-    }
-    say('I do not have a connected general-purpose AI model yet, so I cannot understand or perform arbitrary changes. Try “show Bluetooth”, “check Wi-Fi status”, “open screen sharing”, “what data have you collected?”, or “help”.');
+    if(/what data|data collect|collected data|kya data|kaun sa data|report|session report|status report|data bata/.test(q))return report();
+    if(/stop.*(voice|bol|awaz)|voice stop/.test(q)){if('speechSynthesis'in window)window.speechSynthesis.cancel();return 'Voice playback stopped.';}
+    if(/(bluetooth|ब्लूटूथ).*(open|show|dikha|kholo|section)|show.*bluetooth|bluetooth panel/.test(q)){go('capabilityStatus');return 'Bluetooth section opened. Choose a compatible device in the browser picker; ordinary phones may not appear.';}
+    if(/(wifi|wi-fi|वाइ.?फाइ).*(status|check|show|dikha|network)|show.*wifi/.test(q)){go('wifiDiscoveryPanel');if(!clickIf('checkWifiStatus'))return 'Wi-Fi status panel opened.';return 'Checked the browser-visible network status. This does not list router clients.';}
+    if(/(screen share|share screen|screen sharing|screen wala|screen dekho|स्क्रीन शेयर)/.test(q)){go('startScreenShare');return 'Screen-sharing section opened. The device owner must approve the browser prompt.';}
+    if(/(connect|pair|scan).*(device|bluetooth)|device scan|scan device/.test(q)){go('choose');return 'Bluetooth device picker section opened. Select a compatible device from the browser picker.';}
+    if(/(website link|share link|link bhej|copy link)/.test(q)){go('share');return 'Website-link section opened.';}
+    if(/(clear|remove).*(session|device list|list)/.test(q)){if(window.confirm('Clear only the selected-device list for this page session? This will not remove operating-system pairings.')){clickIf('clearList');return 'Selected-device session list cleared.';}return 'Cancelled. No list was cleared.';}
+    if(/(help|commands|kya kar|what can you do|madad)/.test(q))return 'I can chat when an AI backend is configured. Local commands: show Bluetooth, check Wi-Fi status, open screen sharing, show data report, and clear session list after confirmation. Website changes currently include theme, notes, and supported section navigation.';
+    return 'AI backend is not connected yet. You can still use supported local commands, or configure the secure BAASHA Worker endpoint above to enable open-ended AI chat and supported page changes.';
+  };
+  const savedEndpoint=()=>{try{return localStorage.getItem('baashaAiEndpoint')||'';}catch(e){return '';}};
+  if(endpointInput)endpointInput.value=savedEndpoint();
+  if(saveEndpoint)saveEndpoint.addEventListener('click',()=>{
+    const value=(endpointInput.value||'').trim().replace(/\\/$/,'');
+    if(value&&!/^https:\\/\\//i.test(value)){status.textContent='Endpoint must begin with https://';return;}
+    try{if(value)localStorage.setItem('baashaAiEndpoint',value);else localStorage.removeItem('baashaAiEndpoint');status.textContent=value?'AI endpoint saved in this browser. Use “Test chat” by sending a message.':'AI endpoint cleared. Local commands remain available.';}catch(e){status.textContent='Could not save endpoint in this browser.';}
+  });
+  const run=async(raw)=>{
+    const message=String(raw||'').trim();if(!message||busy)return;
+    addLine('YOU',message);input.value='';
+    const endpoint=savedEndpoint();
+    if(!endpoint){say(localCommand(message));return;}
+    busy=true;send.disabled=true;status.textContent='BAASHA AI is thinking…';
+    try{
+      const response=await fetch(endpoint+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,sessionReport:report(),history:history.slice(-8)})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||('AI server returned HTTP '+response.status));
+      if(typeof data.reply!=='string')throw new Error('AI server response was not in the expected format.');
+      history.push({role:'user',content:message},{role:'assistant',content:data.reply});
+      say(data.reply);applyActions(data.actions);status.textContent='Connected to BAASHA AI. Page actions are limited to approved themes, section navigation, and text notes.';
+    }catch(e){say('AI connection failed: '+(e.message||'unknown error')+'. Check the Worker URL, deployment, and API secret.');status.textContent='AI backend connection failed. Local commands are still available.';}
+    finally{busy=false;send.disabled=false;}
   };
   send.addEventListener('click',()=>run(input.value));
   input.addEventListener('keydown',e=>{if(e.key==='Enter')run(input.value);});
-  speak.addEventListener('click',()=>{
+  if(speak)speak.addEventListener('click',()=>{
     const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!SR){assistantStatus.textContent='Speech recognition is not supported in this browser. Type a command instead, or try a supported browser.';say('Voice input is not supported here. Please type your command.');return;}
-    try{
-      recognition=new SR();recognition.lang='hi-IN';recognition.interimResults=false;recognition.maxAlternatives=1;
-      assistantStatus.textContent='Listening… speak a command after the browser microphone prompt.';
-      recognition.onresult=e=>{const text=e.results&&e.results[0]&&e.results[0][0]?e.results[0][0].transcript:'';assistantStatus.textContent='Voice command received.';if(text)run(text);};
-      recognition.onerror=e=>{assistantStatus.textContent='Voice input error: '+(e.error||'unknown')+'. Check microphone permission or type your command.';};
-      recognition.onend=()=>{if(assistantStatus.textContent==='Listening… speak a command after the browser microphone prompt.')assistantStatus.textContent='Voice input ended.';};
-      recognition.start();
-    }catch(e){assistantStatus.textContent='Could not start microphone. Check HTTPS and browser permissions.';}
+    if(!SR){status.textContent='Speech recognition is not supported here. Type your message instead.';say('Voice input is not supported in this browser. Please type your message.');return;}
+    try{recognition=new SR();recognition.lang='hi-IN';recognition.interimResults=false;recognition.maxAlternatives=1;status.textContent='Listening… speak after the microphone prompt.';recognition.onresult=e=>{const spoken=e.results&&e.results[0]&&e.results[0][0]?e.results[0][0].transcript:'';if(spoken)run(spoken);};recognition.onerror=e=>{status.textContent='Voice input error: '+(e.error||'unknown')+'. Check microphone permission.';};recognition.start();}catch(e){status.textContent='Could not start microphone. Check HTTPS and browser permissions.';}
   });
-  stopVoice.addEventListener('click',()=>{
-    try{if(recognition)recognition.stop();}catch(e){}
-    if('speechSynthesis' in window)window.speechSynthesis.cancel();
-    assistantStatus.textContent='Voice input/playback stopped.';
-  });
-})();
-
-</script>
+  if(stopVoice)stopVoice.addEventListener('click',()=>{try{if(recognition)recognition.stop();}catch(e){}if('speechSynthesis'in window)window.speechSynthesis.cancel();status.textContent='Voice input/playback stopped.';});
+})();</script>
 
 
 <script>
