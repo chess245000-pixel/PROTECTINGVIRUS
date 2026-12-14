@@ -72,6 +72,14 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
 .boot-note{color:#b9aaa0;font:10px/1.5 monospace;letter-spacing:1px;margin-top:16px}
 @media(prefers-reduced-motion:reduce){#bootIntro *,#bootIntro *:before{animation:none!important;transition:none!important}#bootIntro .boot-line span{width:100%}}
 
+
+.connect-hero{border:1px solid #9a2525;background:linear-gradient(135deg,#180607,#090808 65%,#21140a);padding:22px;margin:18px 0;box-shadow:inset 0 0 32px #ed1c2410,0 10px 30px #0008}
+.connect-hero h2{font-size:clamp(20px,4vw,28px);color:#fff;border-bottom:1px solid #7d2723;text-shadow:0 0 16px #ed1c2477}
+.connect-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:16px 0}
+.connect-step{border:1px solid #48201c;background:#080707;padding:14px}
+.connect-step b{display:block;color:#f1c56e;margin-bottom:6px}
+.connect-action{background:linear-gradient(135deg,#ed1c24,#63080c);border:1px solid #ff6a5f;color:white;padding:13px 18px;font-weight:800;letter-spacing:1px;cursor:pointer}
+
 </style>
 </head>
 <body>
@@ -103,6 +111,22 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
 <small>LIVE DEVICE TOOLS · EXPLICIT CONSENT · SECURE BY DESIGN</small>
 <div style="margin-top:18px;color:#ff7b86;font-size:11px;letter-spacing:2px">[ SYSTEM ONLINE ] — CINEMATIC VISUAL MODE · CONSENT REQUIRED</div>
 </header>
+
+<section class="connect-hero" id="connectDevicePanel">
+  <span class="pill">SECURE DEVICE LINK</span>
+  <h2>CONNECT DEVICE // PAIR SESSION</h2>
+  <p>Connect your laptop to another device using an owner-approved screen-sharing session. Both devices need internet access and the owner must approve screen sharing on the phone.</p>
+  <div class="connect-steps">
+    <div class="connect-step"><b>01 / SHARE</b><span>Open this same website on the phone you want to share.</span></div>
+    <div class="connect-step"><b>02 / APPROVE</b><span>On the phone, tap “Share this device screen” and approve the system prompt if supported.</span></div>
+    <div class="connect-step"><b>03 / CONNECT</b><span>Enter the temporary share code shown on the phone into the laptop’s viewer below.</span></div>
+  </div>
+  <p class="notice">Bluetooth connects only to compatible Bluetooth services; it does not provide screen access. Some Android browsers cannot share the whole phone screen. If the phone does not support it, use a trusted screen-sharing app with the owner's permission.</p>
+  <button id="goToShareConnect" class="connect-action" type="button">GO TO DEVICE CONNECT / PAIR</button>
+  <button id="shareLinkFromConnect" class="secondary" type="button">SHARE WEBSITE LINK TO PHONE</button>
+  <div id="connectPanelStatus" class="status" role="status" aria-live="polite">Waiting to pair. No device is connected by this panel yet.</div>
+</section>
+
 <section class="card">
 <h2>01 // Device radar — Bluetooth discovery</h2>
 <div id="radarVisual" class="radar" role="img" aria-label="Radar display showing devices selected by you"></div><p class="radar-note"><span id="radarCount" class="radar-count">0 selected devices</span><br>Green blips represent devices you selected in the browser picker. Their positions are visual only, not real direction or distance.</p>
@@ -168,6 +192,27 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
   enter.addEventListener('click',closeIntro);
   window.setTimeout(closeIntro,6500);
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!intro.classList.contains('boot-out'))closeIntro();});
+})();
+</script>
+
+
+<script>
+(function(){
+ const go=document.getElementById('goToShareConnect');
+ const shareBtn=document.getElementById('shareLinkFromConnect');
+ const panelStatus=document.getElementById('connectPanelStatus');
+ if(go)go.addEventListener('click',()=>{
+   const target=document.getElementById('startScreenShare');
+   if(target){document.getElementById('shareCodeBox').scrollIntoView({behavior:'smooth',block:'center'});panelStatus.textContent='Screen-sharing controls opened below. Start sharing on the phone first; then enter its temporary code in the viewer on your laptop.';}
+ });
+ if(shareBtn)shareBtn.addEventListener('click',async()=>{
+   const url=location.href;
+   try{
+     if(navigator.share){await navigator.share({title:'Shivam Cyber Guard — Device Link',text:'Open this link on your own device. Approve screen sharing only if you want to share your screen.',url});panelStatus.textContent='Share dialog opened.';}
+     else if(navigator.clipboard&&location.protocol!=='file:'){await navigator.clipboard.writeText(url);panelStatus.textContent='Website link copied. Send it to the phone owner.';}
+     else{panelStatus.textContent='Copy this website address from the browser bar and open it on the phone.';}
+   }catch(e){panelStatus.textContent='Sharing cancelled. You can copy the website address from the browser bar.';}
+ });
 })();
 </script>
 
