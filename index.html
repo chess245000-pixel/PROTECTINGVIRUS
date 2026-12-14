@@ -128,18 +128,28 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
 </section>
 
 <section class="card">
-<h2>01 // Device radar — Bluetooth discovery</h2>
+<h2>01 // ADVANCED DEVICE RADAR — BLUETOOTH DISCOVERY</h2>
+<p class="notice"><b>REALITY CHECK:</b> This uses the browser's real Bluetooth device picker after your click. It is not a hidden all-device scanner. Android phones generally do not expose their screen over ordinary Bluetooth; screen sharing remains a separate owner-approved feature.</p>
+<div class="connect-steps">
+  <div class="connect-step"><b>SCAN / SELECT</b><span>Open the OS picker and choose a device you own or are authorized to connect to.</span></div>
+  <div class="connect-step"><b>PAIR / CONNECT</b><span>Connect only to Bluetooth GATT services the device exposes and the browser permits.</span></div>
+  <div class="connect-step"><b>VERIFY</b><span>Check the live connection state and permitted service information below.</span></div>
+</div>
+<div class="status" id="capabilityStatus" role="status" aria-live="polite">Checking browser capabilities…</div>
 <div id="radarVisual" class="radar" role="img" aria-label="Radar display showing devices selected by you"></div><p class="radar-note"><span id="radarCount" class="radar-count">0 selected devices</span><br>Green blips represent devices you selected in the browser picker. Their positions are visual only, not real direction or distance.</p>
 <p>Press the button to open your browser's Bluetooth picker. Repeat it to add more devices to your session list. The browser picker—not this animation—shows the devices available for selection. Select the device by its displayed name, if available. The browser and operating system control which devices appear.</p>
 <p class="notice"><b>Range note:</b> Bluetooth's practical range varies with the phone, accessories, walls, interference and radio conditions. This page cannot enforce or verify a 10-metre radius, and it cannot list every phone nearby. The browser's picker is the source of available devices.</p>
 <div class="status" id="distancePanel" role="status" aria-live="polite"><b>📏 DISTANCE METER:</b> Not available for this browser connection. Web Bluetooth does not expose the selected device's live signal strength (RSSI), so this page cannot calculate a real distance. Radar dots are visual markers only—not distance measurements.</div>
-<button id="choose">Scan / Add Bluetooth device</button>
-<button id="clearList" class="secondary">Clear radar list</button>
+<button id="choose">⌕ Scan / Select Bluetooth device</button>
+<button id="refreshStatus" class="secondary">↻ Refresh diagnostics</button>
+<button id="clearList" class="secondary">Clear session list</button>
 <h3>Devices you selected in this session</h3><div id="radarList"><p class="muted">No devices selected yet.</p></div>
-<button id="connect" disabled>Connect to selected device</button>
-<button id="disconnect" class="secondary" disabled>Disconnect</button>
+<button id="connect" disabled>Pair / Connect selected device</button>
+<button id="reconnect" class="secondary" disabled>Reconnect</button>
+<button id="disconnect" class="secondary" disabled>Disconnect selected device</button>
 <div id="status" class="status" role="status" aria-live="polite">Ready. No device selected.</div>
 <div id="details"></div>
+<div id="serviceDetails" class="status" role="status" aria-live="polite">Permitted Bluetooth service details will appear after a successful connection.</div>
 <button id="pairedScreen" class="secondary">📱 Paired Device Screen</button>
 <div id="pairedScreenStatus" class="status" role="status" aria-live="polite">Bluetooth connection does not provide screen access. The phone owner must approve screen sharing first.</div>
 </section>
@@ -227,6 +237,21 @@ const details=document.getElementById('details');
 const shareStatus=document.getElementById('shareStatus');
 let currentDevice=null;
 const selectedDevices=new Map();
+const capabilityStatus=document.getElementById('capabilityStatus');
+function refreshDiagnostics(){
+  const secure=window.isSecureContext;
+  const supported=!!(navigator.bluetooth&&navigator.bluetooth.requestDevice);
+  const rows=[
+    'Secure context (HTTPS / localhost): '+(secure?'YES':'NO'),
+    'Web Bluetooth picker: '+(supported?'AVAILABLE':'NOT AVAILABLE'),
+    'Browser: '+navigator.userAgent,
+    'Bluetooth API does not reveal every nearby phone or the OS pairing list.',
+    'Live RSSI / accurate distance: NOT EXPOSED by this browser API.',
+    'Screen access through Bluetooth: NOT SUPPORTED.'
+  ];
+  capabilityStatus.textContent=rows.join(' | ');
+}
+refreshDiagnostics();
 const radarList=document.getElementById('radarList');
 function renderRadarList(){
   radarList.replaceChildren();
@@ -266,34 +291,79 @@ function renderDevice(device){
   const state=document.createElement('small');state.textContent='Selected by you; this does not verify the exact phone model.';
   info.append(name,id,state);card.append(icon,info);details.append(card);
 }
+document.getElementById('refreshStatus').addEventListener('click',()=>{
+  refreshDiagnostics();
+  if(currentDevice){
+    const connected=!!(currentDevice.gatt&&currentDevice.gatt.connected);
+    status('Diagnostics refreshed. Selected device: '+(currentDevice.name||'unnamed device')+' · '+(connected?'CONNECTED':'NOT CONNECTED')+'.');
+  }else status('Diagnostics refreshed. No Bluetooth device selected.');
+});
 chooseBtn.addEventListener('click',async()=>{
+  if(!window.isSecureContext){status('Bluetooth requires a secure context. Open the published HTTPS GitHub Pages site or localhost.');return;}
   if(!navigator.bluetooth||!navigator.bluetooth.requestDevice){
     status('Web Bluetooth is unavailable here. Use a supported Chromium browser on HTTPS or localhost and check operating-system support.');return;
   }
   try{
     status('Opening the browser picker. Select only a device you own or have permission to connect to.');
-    const device=await navigator.bluetooth.requestDevice({acceptAllDevices:true});
+    const device=await navigator.bluetooth.requestDevice({
+      acceptAllDevices:true,
+      optionalServices:['battery_service','device_information']
+    });
     if(currentDevice)currentDevice.removeEventListener('gattserverdisconnected',onDisconnected);
     currentDevice=device;
     selectedDevices.set(device.id,device);renderRadarList();
     currentDevice.addEventListener('gattserverdisconnected',onDisconnected);
     renderDevice(device);
     connectBtn.disabled=!device.gatt;
-    disconnectBtn.disabled=false;
-    status('Device selected: '+(device.name||'unnamed device')+'. It is not connected yet.');
+    disconnectBtn.disabled=true;
+    document.getElementById('reconnect').disabled=!device.gatt;
+    document.getElementById('serviceDetails').textContent='Selected device: '+(device.name||'unnamed device')+'. Press Pair / Connect to request a GATT connection. Only battery_service and device_information are requested as optional common services; the device may not expose them.';
+    status('Device selected: '+(device.name||'unnamed device')+'. Selection is not a connection or OS-level pairing.');
   }catch(err){
     status(err&&err.name==='NotFoundError'?'No device selected, or the picker was cancelled.':'Could not select device: '+(err&&err.message?err.message:err));
   }
 });
-function onDisconnected(){status('Device disconnected.');connectBtn.disabled=false;}
+function onDisconnected(){
+  status('Bluetooth device disconnected. You can try Reconnect; screen access is not included.');
+  connectBtn.disabled=false;disconnectBtn.disabled=true;
+  document.getElementById('reconnect').disabled=!(currentDevice&&currentDevice.gatt);
+  document.getElementById('serviceDetails').textContent='Disconnected. No Bluetooth services are currently available.';
+}
 connectBtn.addEventListener('click',async()=>{
   if(!currentDevice||!currentDevice.gatt){status('Select a connectable device first.');return;}
   try{
     status('Requesting connection to the selected Bluetooth device…');
     await currentDevice.gatt.connect();
-    status('Bluetooth GATT connection established. Live distance is still unavailable: this browser does not expose signal strength (RSSI). This is not screen or full phone access.');
-    connectBtn.disabled=true;
+    status('Bluetooth GATT connection established. This does not mean Android system pairing, screen access, or full phone access.');
+    connectBtn.disabled=true;disconnectBtn.disabled=false;
+    document.getElementById('reconnect').disabled=false;
+    await inspectAllowedServices(currentDevice);
   }catch(err){status('Connection failed or was declined: '+(err&&err.message?err.message:err));}
+});
+async function inspectAllowedServices(device){
+  const out=document.getElementById('serviceDetails');
+  if(!device||!device.gatt||!device.gatt.connected){out.textContent='Connect to a selected device first.';return;}
+  const names=[];
+  for(const [uuid,label] of [['battery_service','Battery Service'],['device_information','Device Information']]){
+    try{
+      const service=await device.gatt.getPrimaryService(uuid);
+      names.push(label+' ('+service.uuid+') is available.');
+    }catch(e){
+      names.push(label+' not exposed or not permitted by this device.');
+    }
+  }
+  out.textContent='Connection verified for '+(device.name||'unnamed device')+'. '+names.join(' ');
+}
+document.getElementById('reconnect').addEventListener('click',async()=>{
+  if(!currentDevice||!currentDevice.gatt){status('Select a device first.');return;}
+  if(currentDevice.gatt.connected){status('Selected device is already connected.');await inspectAllowedServices(currentDevice);return;}
+  try{
+    status('Requesting Bluetooth reconnect…');
+    await currentDevice.gatt.connect();
+    connectBtn.disabled=true;disconnectBtn.disabled=false;
+    status('Reconnected to '+(currentDevice.name||'selected device')+'.');
+    await inspectAllowedServices(currentDevice);
+  }catch(e){status('Reconnect failed: '+(e&&e.message?e.message:'connection error')+'. The device may be out of range or unavailable.');}
 });
 document.getElementById('pairedScreen').addEventListener('click',()=>{
   const target=document.getElementById('pairedScreenStatus');
@@ -302,11 +372,11 @@ document.getElementById('pairedScreen').addEventListener('click',()=>{
   target.textContent='Screen access is not included with Bluetooth pairing. On the Android phone, its owner must start an approved screen share and provide the share code. Then enter that code in the viewer below.';
   if(viewer){setTimeout(()=>viewer.focus(),350);}
 });
-document.getElementById('clearList').addEventListener('click',()=>{selectedDevices.clear();renderRadarList();status('Radar list cleared. This does not change operating-system Bluetooth pairings.');});
+document.getElementById('clearList').addEventListener('click',()=>{selectedDevices.clear();renderRadarList();status('Session list cleared. This does not remove operating-system Bluetooth pairings.');});
 disconnectBtn.addEventListener('click',()=>{
   if(currentDevice&&currentDevice.gatt&&currentDevice.gatt.connected)currentDevice.gatt.disconnect();
   if(currentDevice)currentDevice.removeEventListener('gattserverdisconnected',onDisconnected);
-  currentDevice=null;connectBtn.disabled=true;disconnectBtn.disabled=true;clearDetails();status('Disconnected. No device selected.');
+  currentDevice=null;connectBtn.disabled=true;disconnectBtn.disabled=true;document.getElementById('reconnect').disabled=true;clearDetails();document.getElementById('serviceDetails').textContent='Permitted Bluetooth service details will appear after a successful connection.';status('Disconnected. No device selected.');
 });
 document.getElementById('share').addEventListener('click',async()=>{
   const url=location.href;
