@@ -125,6 +125,13 @@ body.baasha-circuit h1,body.baasha-circuit h2,body.baasha-circuit h3{color:#a9fb
 @keyframes cineOrbit{to{transform:translate(-50%,-50%) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#baashaCinematic *,body.baasha-circuit:before,body.baasha-circuit:after{animation:none!important;scroll-behavior:auto!important}}
 
+
+/* Teal HUD background replacing the previous red theme */
+body{background:radial-gradient(ellipse at 50% 48%,#06383c 0%,#031719 35%,#020707 76%)!important;color:#d9ffff!important}
+body:before{background:repeating-linear-gradient(0deg,transparent 0 4px,#35dbe00c 5px 6px),linear-gradient(90deg,transparent 20%,#00d9e622 50%,transparent 78%)!important;opacity:1!important}
+body:after{background:linear-gradient(90deg,transparent,#19dce4,#d0ffff,#19dce4,transparent)!important;box-shadow:0 0 18px #00d9d188!important}
+h1,h2,h3{color:#a9faff}
+
 </style>
 </head>
 <body>
