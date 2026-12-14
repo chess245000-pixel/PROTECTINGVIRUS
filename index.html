@@ -15,6 +15,7 @@ button{background:#0284c7;color:#fff;border:0;border-radius:8px;padding:11px 15p
 .device{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:12px;margin:9px 0}.icon{font-size:25px}.radar{position:relative;width:min(260px,80vw);aspect-ratio:1;margin:16px auto;border-radius:50%;border:1px solid #2d819b;background:repeating-radial-gradient(circle,transparent 0 24px,rgba(77,229,255,.22) 25px 26px),linear-gradient(135deg,#092b3d,#071827);overflow:hidden}.radar:before{content:"";position:absolute;inset:0;background:conic-gradient(from 0deg,transparent 0deg,rgba(77,229,255,.25) 35deg,transparent 75deg);border-radius:50%;animation:sweep 4s linear infinite}.radar:after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;border-radius:50%;background:var(--cyan);transform:translate(-50%,-50%);box-shadow:0 0 14px var(--cyan)}@keyframes sweep{to{transform:rotate(360deg)}}.radar-note{text-align:center;color:var(--muted)}.info{flex:1;min-width:0}.info strong,.info small{display:block;overflow-wrap:anywhere}
 ul{padding-left:22px}footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}a{color:#7dd3fc}
 </style>
+input:focus,button:focus{outline:2px solid var(--cyan);outline-offset:2px}
 </head>
 <body>
 <main>
@@ -44,8 +45,26 @@ ul{padding-left:22px}footer{text-align:center;color:var(--muted);font-size:12px;
 <button id="copy" class="secondary">Copy website link</button>
 <div id="shareStatus" class="status" role="status" aria-live="polite">Share the published HTTPS website link with the device owner.</div>
 </section>
+
 <section class="card">
-<h2>3. Device access and privacy</h2>
+<h2>3. Consent-based screen sharing</h2>
+<p><b>Important:</b> Bluetooth cannot open another phone's screen. The phone owner must open this same website on that phone and press <b>Share this device screen</b>. The browser/operating system then asks them to choose what to share. Nothing is shared unless they approve.</p>
+<div class="notice">Screen capture works only in browsers/devices that support the screen-sharing API. Many mobile browsers do not support sharing the whole phone screen. If unsupported, use a trusted screen-sharing app with the owner's consent.</div>
+<h3>On the phone that will share its screen</h3>
+<button id="startScreenShare">Share this device screen</button>
+<div id="shareCodeBox" class="status" role="status" aria-live="polite">A share code will appear here if this browser supports screen sharing.</div>
+<button id="stopScreenShare" class="secondary" disabled>Stop sharing</button>
+<h3>On the device that will view the screen</h3>
+<label for="screenCode">Enter the share code shown on the sharing device:</label><br>
+<input id="screenCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter share code" style="width:min(100%,360px);padding:11px;margin:8px 0;border-radius:8px;border:1px solid var(--line);background:#071a2d;color:#e7f5ff">
+<br><button id="viewScreen">View shared screen</button>
+<div id="viewerStatus" class="status" role="status" aria-live="polite">Waiting for a share code.</div>
+<video id="remoteScreen" autoplay playsinline controls style="display:none;width:100%;max-height:65vh;background:#000;border-radius:10px;margin-top:10px"></video>
+<p class="muted">The sharing device can stop at any time. Do not share passwords, private messages, or other sensitive content. The connection uses peer-to-peer WebRTC when available; network configuration may prevent it from connecting. A public PeerJS signaling service exchanges connection details.</p>
+</section>
+
+<section class="card">
+<h2>4. Device access and privacy</h2>
 <ul>
 <li>The radar list contains only devices you explicitly select through the browser picker during this page session; it is not a list of all nearby or previously paired devices.</li>
 <li>A web page cannot enumerate the phone's complete system-level Bluetooth pairing list.</li>
@@ -57,8 +76,9 @@ ul{padding-left:22px}footer{text-align:center;color:var(--muted);font-size:12px;
 </ul>
 <p class="notice">This page does not request, collect, or transmit private phone data and cannot send a permission prompt to another phone on its own. Only the device owner can approve access using the operating system's supported consent flow.</p>
 </section>
-<footer>SHIVAM CYBER GUARD · Bluetooth picker · no hidden scanning</footer>
+<footer>SHIVAM CYBER GUARD · Bluetooth picker · explicit screen-sharing consent</footer>
 </main>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const chooseBtn=document.getElementById('choose');
 const connectBtn=document.getElementById('connect');
@@ -131,6 +151,86 @@ document.getElementById('copy').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(url);shareStatus.textContent='Website URL copied. Send it to the device owner.';}
   catch(err){shareStatus.textContent='Clipboard is unavailable. Copy the address from your browser bar.';}
 });
+
+const startScreenShareBtn=document.getElementById('startScreenShare');
+const stopScreenShareBtn=document.getElementById('stopScreenShare');
+const shareCodeBox=document.getElementById('shareCodeBox');
+const screenCodeInput=document.getElementById('screenCode');
+const viewScreenBtn=document.getElementById('viewScreen');
+const viewerStatus=document.getElementById('viewerStatus');
+const remoteScreen=document.getElementById('remoteScreen');
+let screenPeer=null, screenStream=null;
+const viewerPeers=new Set();
+function setShareStatus(message){shareCodeBox.textContent=message;}
+function setViewerStatus(message){viewerStatus.textContent=message;}
+function stopLocalShare(){
+  viewerPeers.forEach(p=>{try{p.destroy();}catch(e){}});
+  viewerPeers.clear();
+  if(screenStream){screenStream.getTracks().forEach(track=>track.stop());screenStream=null;}
+  if(screenPeer){try{screenPeer.destroy();}catch(e){}screenPeer=null;}
+  stopScreenShareBtn.disabled=true;startScreenShareBtn.disabled=false;
+}
+startScreenShareBtn.addEventListener('click',async()=>{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){
+    setShareStatus('This browser/device does not support browser screen sharing. Try a supported desktop browser or a trusted screen-sharing app.');return;
+  }
+  if(typeof Peer==='undefined'){setShareStatus('Screen-sharing connection library failed to load. Check your internet connection and reload.');return;}
+  startScreenShareBtn.disabled=true;
+  try{
+    screenStream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+    setShareStatus('Permission approved. Creating a temporary share code…');
+    screenPeer=new Peer();
+    screenPeer.on('open',id=>{
+      setShareStatus('Your screen is being shared. Give this temporary code only to the person you trust: '+id+'. Keep this page open; press Stop sharing to end access.');
+      stopScreenShareBtn.disabled=false;
+    });
+    screenPeer.on('call',call=>{
+      if(!screenStream){call.close();return;}
+      call.answer(screenStream);
+      viewerPeers.add(call);
+      call.on('close',()=>viewerPeers.delete(call));
+    });
+    screenPeer.on('error',err=>setShareStatus('Connection error: '+(err&&err.type?err.type:'unknown')+'. Stop sharing and try again.'));
+    screenStream.getVideoTracks()[0].addEventListener('ended',()=>{
+      stopLocalShare();setShareStatus('Screen sharing ended by the browser/device owner.');
+    },{once:true});
+  }catch(err){
+    stopLocalShare();
+    setShareStatus(err&&err.name==='NotAllowedError'?'Screen sharing was cancelled or permission was denied.':'Could not start screen sharing: '+(err&&err.message?err.message:err));
+  }
+});
+stopScreenShareBtn.addEventListener('click',()=>{
+  stopLocalShare();setShareStatus('Screen sharing stopped. The viewer can no longer receive this session.');
+});
+viewScreenBtn.addEventListener('click',()=>{
+  const code=screenCodeInput.value.trim();
+  if(!code){setViewerStatus('Enter the share code from the screen-sharing device first.');return;}
+  if(typeof Peer==='undefined'){setViewerStatus('Screen-sharing library failed to load. Check your internet connection and reload.');return;}
+  viewScreenBtn.disabled=true;setViewerStatus('Connecting to the sharing device…');
+  const viewerPeer=new Peer();viewerPeers.add(viewerPeer);
+  let receivedStream=false, timeoutId=null;
+  viewerPeer.on('open',()=>{
+    const canvas=document.createElement('canvas');canvas.width=2;canvas.height=2;
+    const blankStream=canvas.captureStream(1);
+    const call=viewerPeer.call(code,blankStream);
+    if(!call){setViewerStatus('Could not start the viewer connection. Check the code and try again.');viewerPeer.destroy();viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;return;}
+    call.on('stream',stream=>{
+      receivedStream=true;remoteScreen.srcObject=stream;remoteScreen.style.display='block';
+      setViewerStatus('Connected. The owner is sharing their screen. The owner can stop sharing at any time.');
+    });
+    call.on('close',()=>{
+      remoteScreen.srcObject=null;remoteScreen.style.display='none';
+      setViewerStatus('Screen sharing ended.');viewerPeer.destroy();viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;
+    });
+    call.on('error',err=>{
+      setViewerStatus('Could not connect: '+(err&&err.type?err.type:'connection error')+'. Check the code and both devices’ internet connections.');
+      viewerPeer.destroy();viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;
+    });
+    timeoutId=setTimeout(()=>{if(!receivedStream){setViewerStatus('Still waiting. Confirm the share code and that the other device approved screen sharing.');viewerPeer.destroy();viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;}},20000);
+  });
+  viewerPeer.on('error',err=>{if(timeoutId)clearTimeout(timeoutId);setViewerStatus('Connection error: '+(err&&err.type?err.type:'unknown'));viewerPeer.destroy();viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;});
+});
+
 </script>
 </body>
 </html>
