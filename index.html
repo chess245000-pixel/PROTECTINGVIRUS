@@ -436,7 +436,7 @@ startScreenShareBtn.addEventListener('click',async()=>{
   try{
     screenStream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
     setShareStatus('Permission approved. Creating a temporary share code…');
-    screenPeer=new Peer(undefined,{debug:1});
+    screenPeer=new Peer(undefined,{debug:2,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}});
     let peerOpened=false;
     const peerOpenTimer=setTimeout(()=>{
       if(!peerOpened){
@@ -457,7 +457,8 @@ startScreenShareBtn.addEventListener('click',async()=>{
       call.on('close',()=>viewerPeers.delete(call));
     });
     screenPeer.on('error',err=>{
-      setShareStatus('Screen-share signaling error: '+(err&&err.type?err.type:'unknown')+'. Check internet/ad-blocker settings and try again. No code may be available until the signaling connection opens.');
+      const kind=err&&err.type?err.type:'unknown';
+      setShareStatus('Screen-share error ['+kind+']: '+(kind==='network'?'PeerJS signaling server is unreachable; check internet, firewall, or extensions.':kind==='server-error'?'The signaling service reported a server error; wait and retry.':kind==='unavailable-id'?'Could not reserve a session ID; retry.':'Check internet/ad-blocker settings and retry.')+' Keep this page open and restart sharing if no code appears.');
     });
     screenStream.getVideoTracks()[0].addEventListener('ended',()=>{
       stopLocalShare();setShareStatus('Screen sharing ended by the browser/device owner.');
@@ -475,16 +476,25 @@ viewScreenBtn.addEventListener('click',()=>{
   if(!code){setViewerStatus('Enter the temporary code shown on the sharing phone. The code is not transferred by Bluetooth automatically.');return;}
   if(!window.isSecureContext){setViewerStatus('The viewer requires HTTPS or localhost. Open the published HTTPS website.');return;}
   if(typeof Peer==='undefined'){setViewerStatus('Screen-sharing library failed to load. Check internet access/ad-blockers and reload.');return;}
-  viewScreenBtn.disabled=true;setViewerStatus('Connecting to the sharing device…');
-  const viewerPeer=new Peer();viewerPeers.add(viewerPeer);
+  viewScreenBtn.disabled=true;setViewerStatus('Connecting to the share-code session… Checking signaling and peer connectivity. Keep both devices online and the sharing page open.');
+  const viewerPeer=new Peer(undefined,{debug:2,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}});viewerPeers.add(viewerPeer);
   let receivedStream=false, timeoutId=null;
   viewerPeer.on('open',()=>{
     const canvas=document.createElement('canvas');canvas.width=2;canvas.height=2;
     const blankStream=canvas.captureStream(1);
-    const call=viewerPeer.call(code,blankStream);
-    if(!call){setViewerStatus('Could not start the viewer connection. Check the code and try again.');viewerPeer.destroy();viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;return;}
+    const call=viewerPeer.call(code,blankStream,{metadata:{purpose:'consent-based-screen-view'}});
+    if(!call){setViewerStatus('Could not start the viewer call. Confirm the exact current code, and that the sharing device is still online.');viewerPeer.destroy();viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;return;}
+    call.on('error',err=>{
+      if(timeoutId)clearTimeout(timeoutId);
+      const kind=err&&err.type?err.type:'connection-error';
+      setViewerStatus(kind==='peer-unavailable'?'That share code is not online or has expired. On the sharing device, stop and start sharing to generate a fresh code.':'Call failed ['+kind+']. Check both devices’ internet connections and network/firewall settings, then try again.');
+      try{call.close();}catch(e){}
+      try{viewerPeer.destroy();}catch(e){}
+      viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;
+    });
     call.on('stream',stream=>{
-      receivedStream=true;remoteScreen.srcObject=stream;remoteScreen.style.display='block';
+      receivedStream=true;if(timeoutId)clearTimeout(timeoutId);remoteScreen.srcObject=stream;remoteScreen.style.display='block';
+      remoteScreen.play().catch(()=>{});
       setViewerStatus('Connected. The owner is sharing their screen. The owner can stop sharing at any time.');
     });
     call.on('close',()=>{
@@ -495,9 +505,9 @@ viewScreenBtn.addEventListener('click',()=>{
       setViewerStatus('Could not connect: '+(err&&err.type?err.type:'connection error')+'. Check the code and both devices’ internet connections.');
       viewerPeer.destroy();viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;
     });
-    timeoutId=setTimeout(()=>{if(!receivedStream){setViewerStatus('Still waiting. Confirm the share code and that the other device approved screen sharing.');viewerPeer.destroy();viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;}},20000);
+    timeoutId=setTimeout(()=>{if(!receivedStream){setViewerStatus('Connection timed out after 35 seconds. If the code is correct and the sharing page is still open, this network may require TURN relay support; STUN alone cannot cross every firewall/NAT. Restart sharing for a fresh code and retry.');try{call.close();}catch(e){}try{viewerPeer.destroy();}catch(e){}viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;}},35000);
   });
-  viewerPeer.on('error',err=>{if(timeoutId)clearTimeout(timeoutId);setViewerStatus('Connection error: '+(err&&err.type?err.type:'unknown'));viewerPeer.destroy();viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;});
+  viewerPeer.on('error',err=>{if(timeoutId)clearTimeout(timeoutId);const kind=err&&err.type?err.type:'unknown';setViewerStatus(kind==='peer-unavailable'?'Share code is invalid, expired, or the sharing device is offline. Generate a new code on the sharing device.':'Signaling error ['+kind+']. Check internet access, browser extensions, and try again.');try{viewerPeer.destroy();}catch(e){}viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;});
 });
 
 </script>
