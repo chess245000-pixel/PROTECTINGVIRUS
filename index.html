@@ -319,9 +319,9 @@ function renderDevice(device){
   const card=document.createElement('div');card.className='device';
   const icon=document.createElement('span');icon.className='icon';icon.textContent='📱';
   const info=document.createElement('div');info.className='info';
-  const name=document.createElement('strong');name.textContent=device.name||'Name not shared by device';
+  const name=document.createElement('strong');name.textContent=device.name||'Bluetooth name not broadcast by device';
   const id=document.createElement('small');id.textContent='Browser device identifier: '+device.id;
-  const state=document.createElement('small');state.textContent='Selected by you; this does not verify the exact phone model.';
+  const state=document.createElement('small');state.textContent='Selected by you. The picker name comes from the device Bluetooth advertisement and may be customized or unavailable.';
   info.append(name,id,state);card.append(icon,info);details.append(card);
 }
 document.getElementById('refreshStatus').addEventListener('click',()=>{
@@ -443,6 +443,14 @@ async function inspectAllowedServices(device){
   }
   try{
     const scgService=await device.gatt.getPrimaryService('7c2e0001-8f2a-4c6d-a3b1-5e7d9a0c1000');
+    try{
+      const phoneInfo=await scgService.getCharacteristic('7c2e0003-8f2a-4c6d-a3b1-5e7d9a0c1000');
+      const phoneValue=await phoneInfo.readValue();
+      const modelName=new TextDecoder().decode(phoneValue).trim();
+      if(modelName) names.push('Phone manufacturer/model reported by the companion: '+modelName+'.');
+    }catch(e){
+      names.push('This device did not provide optional manufacturer/model metadata.');
+    }
     const statusCharacteristic=await scgService.getCharacteristic('7c2e0002-8f2a-4c6d-a3b1-5e7d9a0c1000');
     const value=await statusCharacteristic.readValue();
     const message=new TextDecoder().decode(value);
@@ -450,7 +458,7 @@ async function inspectAllowedServices(device){
   }catch(e){
     names.push('SCG Phone Peripheral service not found. If connecting to your Android phone, open its companion app and tap Start BLE Peripheral first.');
   }
-  out.textContent='Connection verified for '+(device.name||'unnamed device')+'. '+names.join(' ');
+  out.textContent='Connection verified for '+(device.name||'Bluetooth name not broadcast')+'. '+names.join(' ');
 }
 document.getElementById('reconnect').addEventListener('click',async()=>{
   if(!currentDevice||!currentDevice.gatt){status('Select a device first.');return;}
