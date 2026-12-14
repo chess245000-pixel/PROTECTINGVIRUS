@@ -21,7 +21,7 @@ DASHBOARD = r"""<!doctype html>
 body{margin:0;padding:24px;max-width:1200px;margin-inline:auto}h1{margin-bottom:4px}
 .muted{color:#9fb2cc}.panel{background:#101f33;border:1px solid #233a56;border-radius:14px;padding:18px;margin:18px 0}
 input,button{font:inherit;border-radius:8px;padding:10px;border:1px solid #35516f;background:#091727;color:#e8f1ff}
-button{background:#176cbe;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+button{background:#176cbe;cursor:pointer}.forget{background:#542026;border-color:#a74646;padding:6px 9px;font-size:12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
 .stat{padding:14px;background:#0a192b;border-radius:10px}.stat strong{display:block;font-size:1.4rem;margin-top:4px}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #233a56;overflow-wrap:anywhere}
 .wrap{overflow:auto}.ok{color:#65e6ac}.warn{color:#ffd27a}
@@ -32,7 +32,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;bor
 <span id="status" class="muted">Not connected</span></div>
 <div class="grid"><div class="stat">Connected devices<strong id="count">0</strong></div><div class="stat">Last update<strong id="last">—</strong></div><div class="stat">Data mode<strong>Health telemetry</strong></div></div>
 <div class="panel"><h2>Registered devices</h2><div class="muted">Only devices running the companion agent after local owner approval appear here.</div>
-<div class="wrap"><table><thead><tr><th>Device</th><th>Operating system</th><th>Local IP</th><th>Agent time</th><th>Last seen</th></tr></thead><tbody id="rows"><tr><td colspan="5">Connect to load data.</td></tr></tbody></table></div></div>
+<div class="wrap"><table><thead><tr><th>Device</th><th>Operating system</th><th>Local IP</th><th>Agent time</th><th>Last seen</th><th>Health</th><th>Action</th></tr></thead><tbody id="rows"><tr><td colspan="7">Connect to load data.</td></tr></tbody></table></div></div>
 <div class="panel"><h2>Recent reports received by this server</h2><div class="muted">This shows telemetry submitted by the companion agent—not all network traffic from the device.</div><div id="reports">No reports yet.</div></div>
 <script>
 const $=id=>document.getElementById(id); let apiKey="";
@@ -40,7 +40,8 @@ $("save").onclick=()=>{apiKey=$("key").value.trim();if(!apiKey){$("status").text
 async function refresh(){try{const r=await fetch("/api/devices",{headers:{"X-API-Key":apiKey}});if(!r.ok)throw Error(r.status===401?"Invalid API key":"Server error "+r.status);
 const d=await r.json();$("status").textContent=" Connected • auto-refreshing";$("status").className="ok";$("count").textContent=d.devices.length;
 $("last").textContent=d.devices.length?new Date(Math.max(...d.devices.map(x=>Date.parse(x.received_at)))).toLocaleTimeString():"—";
-$("rows").innerHTML=d.devices.length?d.devices.map(x=>'<tr><td>'+esc(x.hostname)+'<br><span class="muted">'+esc(x.device_id)+'</span></td><td>'+esc(x.system)+' '+esc(x.release)+'</td><td>'+esc(x.local_ip||"not reported")+'</td><td>'+esc(x.reported_at||"—")+'</td><td>'+esc(x.received_at)+'</td></tr>').join(""):'<tr><td colspan="5">No devices have reported yet.</td></tr>';
+$("rows").innerHTML=d.devices.length?d.devices.map(x=>{const age=Math.max(0,Date.now()-Date.parse(x.received_at));const online=Number.isFinite(age)&&age<45000;return '<tr><td>'+esc(x.hostname)+'<br><span class="muted">'+esc(x.device_id)+'</span></td><td>'+esc(x.system)+' '+esc(x.release)+'</td><td>'+esc(x.local_ip||"not reported")+'</td><td>'+esc(x.reported_at||"—")+'</td><td>'+esc(x.received_at)+'</td><td class="'+(online?"ok":"warn")+'">'+(online?"● Recent":"● Stale")+'</td><td><button class="forget" data-id="'+esc(x.device_id)+'" type="button">Forget</button></td></tr>'}).join(""):'<tr><td colspan="7">No devices have reported yet.</td></tr>';
+$("rows").querySelectorAll("button.forget").forEach(b=>b.onclick=async()=>{const id=b.dataset.id;if(!confirm("Remove this device record from server memory? This does not uninstall its agent."))return;b.disabled=true;try{const r=await fetch("/api/devices/"+encodeURIComponent(id),{method:"DELETE",headers:{"X-API-Key":apiKey}});if(!r.ok)throw Error("Could not remove record ("+r.status+")");await refresh()}catch(e){alert(e.message);b.disabled=false}});
 $("reports").innerHTML=d.devices.length?d.devices.slice().reverse().map(x=>'<div class="stat" style="margin:8px 0"><b>'+esc(x.hostname)+'</b> <span class="muted">'+esc(x.received_at)+'</span><pre>'+esc(JSON.stringify({system:x.system,release:x.release,local_ip:x.local_ip,agent_version:x.agent_version},null,2))+'</pre></div>').join(""):"No reports yet.";
 }catch(e){$("status").textContent=" "+e.message;$("status").className="warn";}}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
