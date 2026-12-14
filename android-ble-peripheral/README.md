@@ -18,6 +18,7 @@ This optional native Android app advertises a small Bluetooth Low Energy (BLE) G
 
 ## Automated checks and device testing
 - The automated workflow checks JavaScript syntax and expected BLE UUID wiring, then runs the Android Gradle debug build.
+- The workflow uses the current Android SDK setup action and publishes a debug APK artifact only if the Android build succeeds.
 - These checks cannot verify radio behavior on a real phone. A physical-device test is still needed to confirm the phone advertises, appears in the browser picker, connects, and returns the status characteristic.
 
 ## Important limits
