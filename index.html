@@ -290,16 +290,20 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
   const go=(id)=>{const el=document.getElementById(id);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});return true;}return false;};
   const report=()=>{
     const names=[...document.querySelectorAll('#radarList .device')].map(el=>el.innerText.trim()).filter(Boolean);
-    const selected=window.selectedDevices&&typeof window.selectedDevices.size==='number'?window.selectedDevices.size:null;
-    const connected=!!(window.currentDevice&&window.currentDevice.gatt&&window.currentDevice.gatt.connected);
+    const count=(document.getElementById('radarCount')||{}).textContent||'not reported';
+    const btStatus=(document.getElementById('status')||{}).textContent||'not reported';
+    const serviceStatus=(document.getElementById('serviceDetails')||{}).textContent||'not reported';
+    const shareStatus=(document.getElementById('shareCodeBox')||{}).textContent||'not reported';
     const online=navigator.onLine?'online':'offline';
-    const sharing=!!(window.screenStream&&window.screenStream.active);
+    const connected=/GATT connection established|Reconnected to/i.test(btStatus);
+    const sharing=/SCREEN SHARE ACTIVE|Permission approved/i.test(shareStatus);
     const lines=[
       'Current page/network: '+online+'.',
-      'Bluetooth devices selected in this page session: '+(selected===null?names.length:selected)+'.',
-      'Bluetooth GATT connected in this page session: '+(connected?'yes':'no')+'.',
-      'Screen-sharing stream active in this page session: '+(sharing?'yes':'not reported active')+'.',
-      'This page does not have access to a full nearby-device list, Wi-Fi router client list, private phone files, messages, passwords, or contacts.'
+      'Bluetooth devices visible in this page session: '+count+'.',
+      'Bluetooth status shown by the page: '+btStatus+'.',
+      'Bluetooth service details: '+serviceStatus+'.',
+      'Screen-sharing status shown by the page: '+(sharing?'a share was reported active by the page.':shareStatus)+'.',
+      'This report only reads status text visible in this page. It does not have access to a full nearby-device list, Wi-Fi router client list, private phone files, messages, passwords, or contacts.'
     ];
     if(names.length)lines.push('Visible selected-device entries: '+names.join(' | '));
     return lines.join(' ');
