@@ -35,10 +35,29 @@ body{isolation:isolate;background:radial-gradient(ellipse at 70% 42%,#07535a 0%,
 @keyframes orbit{to{transform:translate(-50%,-50%) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important}}
 @media(max-width:520px){.corners{font-size:8px;left:12px;right:12px;bottom:12px}.back{top:12px;right:12px}.orbit{width:92vw}}
+
+/* HUD detail layer: concentric scanner rings and circuit traces like the reference */
+.hud{position:absolute;inset:0;pointer-events:none;opacity:.8;background:
+linear-gradient(90deg,transparent 0 31%,#36d9df30 31.1% 31.2%,transparent 31.3%),
+linear-gradient(90deg,transparent 0 88%,#36d9df30 88.1% 88.2%,transparent 88.3%),
+linear-gradient(0deg,transparent 0 20%,#36d9df20 20.1% 20.2%,transparent 20.3%),
+radial-gradient(circle at 50% 48%,transparent 0 9%,#41e9e833 9.1% 9.2%,transparent 9.3% 13%,#41e9e833 13.1% 13.2%,transparent 13.3% 19%,#41e9e844 19.1% 19.2%,transparent 19.3% 25%,#41e9e833 25.1% 25.2%,transparent 25.3% 33%,#41e9e833 33.1% 33.2%,transparent 33.3% 42%);
+mask-image:radial-gradient(ellipse at center,#000 15%,transparent 78%)}
+.circuit-lines{position:absolute;inset:0;opacity:.72;background:
+linear-gradient(90deg,transparent 0 82%,#36e8ed55 82.1% 82.2%,transparent 82.3%),
+linear-gradient(0deg,transparent 0 72%,#36e8ed44 72.1% 72.2%,transparent 72.3%),
+linear-gradient(135deg,transparent 0 63%,#36e8ed55 63.1% 63.2%,transparent 63.3%),
+linear-gradient(45deg,transparent 0 74%,#36e8ed44 74.1% 74.2%,transparent 74.3%);
+mask-image:linear-gradient(90deg,transparent,#000 35%,#000)}
+.ring{position:absolute;left:50%;top:48%;width:min(48vw,570px);aspect-ratio:1;border:1px solid #5cebf055;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 24px #00e8e51c,inset 0 0 35px #00e8e512;animation:ringpulse 7s ease-in-out infinite}
+.ring.r2{width:min(38vw,450px);border-style:dashed;animation:orbit 35s linear infinite}
+.ring.r3{width:min(25vw,300px);border-color:#9bffec66;animation:ringpulse 4s ease-in-out infinite reverse}
+@keyframes ringpulse{0%,100%{opacity:.35;filter:brightness(.8)}50%{opacity:1;filter:brightness(1.5)}}
+
 </style>
 </head>
 <body>
-<div class="bg" aria-hidden="true"></div><div class="hex" aria-hidden="true"></div><div class="beam" aria-hidden="true"></div><div class="grid" aria-hidden="true"></div><div class="scan" aria-hidden="true"></div><div class="orbit" aria-hidden="true"></div>
+<div class="bg" aria-hidden="true"></div><div class="hud" aria-hidden="true"></div><div class="circuit-lines" aria-hidden="true"></div><div class="ring" aria-hidden="true"></div><div class="ring r2" aria-hidden="true"></div><div class="ring r3" aria-hidden="true"></div><div class="hex" aria-hidden="true"></div><div class="beam" aria-hidden="true"></div><div class="grid" aria-hidden="true"></div><div class="scan" aria-hidden="true"></div><div class="orbit" aria-hidden="true"></div>
 <a class="back" href="./index.html">✕ BACK TO BAASHA</a>
 <main class="center"><div class="content"><div class="eyebrow">Next Generation Visual System</div><h1 class="title">BAASHA</h1><div class="subtitle">CYBER • CIRCUITS • DIGITAL ATMOSPHERE</div><div class="line"></div><div class="status">VISUAL INTERFACE ACTIVE // CINEMATIC MODE</div></div></main>
 <div class="corners"><span>BAASHA // VISUAL MODE</span><span>TEAL CIRCUIT SEQUENCE</span></div>
