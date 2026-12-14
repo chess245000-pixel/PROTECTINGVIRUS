@@ -431,6 +431,15 @@ async function inspectAllowedServices(device){
       names.push(label+' not exposed or not permitted by this device.');
     }
   }
+  try{
+    const scgService=await device.gatt.getPrimaryService('7c2e0001-8f2a-4c6d-a3b1-5e7d9a0c1000');
+    const statusCharacteristic=await scgService.getCharacteristic('7c2e0002-8f2a-4c6d-a3b1-5e7d9a0c1000');
+    const value=await statusCharacteristic.readValue();
+    const message=new TextDecoder().decode(value);
+    names.push('SCG Phone Peripheral verified: '+message+'.');
+  }catch(e){
+    names.push('SCG Phone Peripheral service not found. If connecting to your Android phone, open its companion app and tap Start BLE Peripheral first.');
+  }
   out.textContent='Connection verified for '+(device.name||'unnamed device')+'. '+names.join(' ');
 }
 document.getElementById('reconnect').addEventListener('click',async()=>{
