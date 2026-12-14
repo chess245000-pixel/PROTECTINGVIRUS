@@ -132,6 +132,7 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
 <div id="radarVisual" class="radar" role="img" aria-label="Radar display showing devices selected by you"></div><p class="radar-note"><span id="radarCount" class="radar-count">0 selected devices</span><br>Green blips represent devices you selected in the browser picker. Their positions are visual only, not real direction or distance.</p>
 <p>Press the button to open your browser's Bluetooth picker. Repeat it to add more devices to your session list. The browser picker—not this animation—shows the devices available for selection. Select the device by its displayed name, if available. The browser and operating system control which devices appear.</p>
 <p class="notice"><b>Range note:</b> Bluetooth's practical range varies with the phone, accessories, walls, interference and radio conditions. This page cannot enforce or verify a 10-metre radius, and it cannot list every phone nearby. The browser's picker is the source of available devices.</p>
+<div class="status" id="distancePanel" role="status" aria-live="polite"><b>📏 DISTANCE METER:</b> Not available for this browser connection. Web Bluetooth does not expose the selected device's live signal strength (RSSI), so this page cannot calculate a real distance. Radar dots are visual markers only—not distance measurements.</div>
 <button id="choose">Scan / Add Bluetooth device</button>
 <button id="clearList" class="secondary">Clear radar list</button>
 <h3>Devices you selected in this session</h3><div id="radarList"><p class="muted">No devices selected yet.</p></div>
@@ -249,7 +250,8 @@ function renderRadarList(){
     const info=document.createElement('div');info.className='info';
     const name=document.createElement('strong');name.textContent=device.name||'Name not shared by device';
     const state=document.createElement('small');state.textContent='Picked by you in the browser · marker does not show distance';
-    info.append(name,state);row.append(icon,info);radarList.append(row);i++;
+    const distance=document.createElement('small');distance.textContent='📏 Distance: unavailable (browser does not provide live RSSI)';distance.style.color='#f1c56e';
+    info.append(name,state,distance);row.append(icon,info);radarList.append(row);i++;
   }
 }
 function status(text){statusEl.textContent=text;}
@@ -289,7 +291,7 @@ connectBtn.addEventListener('click',async()=>{
   try{
     status('Requesting connection to the selected Bluetooth device…');
     await currentDevice.gatt.connect();
-    status('Bluetooth GATT connection established. This is not screen or full phone access.');
+    status('Bluetooth GATT connection established. Live distance is still unavailable: this browser does not expose signal strength (RSSI). This is not screen or full phone access.');
     connectBtn.disabled=true;
   }catch(err){status('Connection failed or was declined: '+(err&&err.message?err.message:err));}
 });
