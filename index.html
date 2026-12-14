@@ -167,6 +167,11 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
 <p><b>Important:</b> Bluetooth cannot open another phone's screen. The phone owner must open this same website on that phone and press <b>Share this device screen</b>. The browser/operating system then asks them to choose what to share. Nothing is shared unless they approve.</p>
 <div class="notice">Screen capture works only in browsers/devices that support the screen-sharing API. Many mobile browsers do not support sharing the whole phone screen. If unsupported, use a trusted screen-sharing app with the owner's consent.</div>
 <h3>On the phone that will share its screen</h3>
+<div class="connect-steps">
+  <div class="connect-step"><b>MODE A / WEBRTC</b><span>Share screen video over the existing WebRTC connection when the browser supports screen capture.</span><button id="selectWebRtcMode" type="button">Select Internet Mode</button></div>
+  <div class="connect-step"><b>MODE B / BLUETOOTH-ASSISTED</b><span>Bluetooth can connect to a compatible BLE device, but this browser cannot send the live screen video over Bluetooth. Screen video still needs WebRTC or a supported screen-sharing app.</span><button id="selectBluetoothMode" class="secondary" type="button">Select Bluetooth Option</button></div>
+</div>
+<div id="screenTransportStatus" class="status" role="status" aria-live="polite">Current screen-video transport: WebRTC / internet. Bluetooth is a separate device-link option, not a screen-video transport.</div>
 <button id="startScreenShare">Share this device screen</button>
 <div id="shareCodeBox" class="status" role="status" aria-live="polite">A share code will appear here if this browser supports screen sharing.</div>
 <button id="copyShareCode" class="secondary" disabled>Copy screen-share code</button>
@@ -466,6 +471,16 @@ document.getElementById('copy').addEventListener('click',async()=>{
   catch(err){shareStatus.textContent='Clipboard is unavailable. Copy the address from your browser bar.';}
 });
 
+const transportStatus=document.getElementById('screenTransportStatus');
+document.getElementById('selectWebRtcMode').addEventListener('click',()=>{
+  transportStatus.textContent='Selected: WebRTC / internet screen sharing. The sharing device owner must approve the browser screen-capture prompt and each incoming viewer request.';
+  document.getElementById('shareCodeBox').scrollIntoView({behavior:'smooth',block:'center'});
+});
+document.getElementById('selectBluetoothMode').addEventListener('click',()=>{
+  transportStatus.textContent='Bluetooth-assisted option selected. Step 1: choose a compatible BLE device using the Bluetooth picker. Important: the live screen video cannot travel over this website’s Bluetooth connection; if screen capture is supported, the video still uses WebRTC/internet. The phone owner must approve screen sharing.';
+  document.getElementById('choose').scrollIntoView({behavior:'smooth',block:'center'});
+  document.getElementById('choose').focus({preventScroll:true});
+});
 const startScreenShareBtn=document.getElementById('startScreenShare');
 const stopScreenShareBtn=document.getElementById('stopScreenShare');
 const shareCodeBox=document.getElementById('shareCodeBox');
