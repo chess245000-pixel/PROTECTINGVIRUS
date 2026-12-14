@@ -141,7 +141,8 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
 <p class="notice"><b>Range note:</b> Bluetooth's practical range varies with the phone, accessories, walls, interference and radio conditions. This page cannot enforce or verify a 10-metre radius, and it cannot list every phone nearby. The browser's picker is the source of available devices.</p>
 <div class="status" id="distancePanel" role="status" aria-live="polite"><b>📏 DISTANCE METER:</b> Not available for this browser connection. Web Bluetooth does not expose the selected device's live signal strength (RSSI), so this page cannot calculate a real distance. Radar dots are visual markers only—not distance measurements.</div>
 <button id="choose">⌕ Scan / Select Bluetooth device</button>
-<button id="refreshStatus" class="secondary">↻ Refresh diagnostics</button>
+<button id="restoreBluetooth" class="secondary">↻ Restore previously allowed devices</button>
+<button id="refreshStatus" class="secondary">Refresh diagnostics</button>
 <button id="clearList" class="secondary">Clear session list</button>
 <h3>Devices you selected in this session</h3><div id="radarList"><p class="muted">No devices selected yet.</p></div>
 <button id="connect" disabled>Pair / Connect selected device</button>
@@ -255,14 +256,21 @@ async function refreshDiagnostics(){
   const secure=window.isSecureContext;
   const supported=!!(navigator.bluetooth&&navigator.bluetooth.requestDevice);
   let radio='NOT CHECKED';
+  let remembered='NOT CHECKED';
   if(supported&&typeof navigator.bluetooth.getAvailability==='function'){
     try{radio=(await navigator.bluetooth.getAvailability())?'REPORTED AVAILABLE':'REPORTED UNAVAILABLE';}
     catch(e){radio='AVAILABILITY CHECK BLOCKED';}
+  }
+  if(supported){
+    remembered=typeof navigator.bluetooth.getDevices==='function'?'RESTORE API AVAILABLE':'RESTORE API NOT SUPPORTED BY THIS BROWSER';
+  }else{
+    remembered='NOT AVAILABLE WITHOUT WEB BLUETOOTH';
   }
   const rows=[
     'Secure context (HTTPS / localhost): '+(secure?'YES':'NO'),
     'Web Bluetooth picker API: '+(supported?'AVAILABLE':'NOT AVAILABLE'),
     'Browser Bluetooth availability: '+radio,
+    'Previously permitted device restore: '+remembered,
     'Browser: '+navigator.userAgent,
     'Scope: compatible BLE GATT peripherals only; not all nearby phones or OS-paired devices.',
     'Live RSSI / accurate distance: NOT EXPOSED by this browser API.',
@@ -316,6 +324,44 @@ document.getElementById('refreshStatus').addEventListener('click',()=>{
     status('Diagnostics refreshed. Selected device: '+(currentDevice.name||'unnamed device')+' · '+(connected?'CONNECTED':'NOT CONNECTED')+'.');
   }else status('Diagnostics refreshed. No Bluetooth device selected.');
 });
+document.getElementById('restoreBluetooth').addEventListener('click',async()=>{
+  if(!window.isSecureContext){status('Restore requires HTTPS or localhost. Open the published HTTPS GitHub Pages site.');return;}
+  if(!navigator.bluetooth||typeof navigator.bluetooth.getDevices!=='function'){
+    status('This browser does not support restoring previously permitted Web Bluetooth devices. Use Scan / Select and choose a compatible BLE device. This feature cannot list OS-paired devices or discover all nearby phones.');
+    return;
+  }
+  try{
+    status('Checking devices previously authorized for this website…');
+    const devices=await navigator.bluetooth.getDevices();
+    if(!devices.length){
+      status('No previously authorized Web Bluetooth devices are available to this site. Click Scan / Select Bluetooth device and choose a compatible BLE peripheral. OS Bluetooth pairings are not exposed here.');
+      return;
+    }
+    let added=0;
+    for(const device of devices){
+      selectedDevices.set(device.id,device);
+      device.removeEventListener('gattserverdisconnected',onDisconnected);
+      device.addEventListener('gattserverdisconnected',onDisconnected);
+      added++;
+    }
+    renderRadarList();
+    if(devices.length===1){
+      currentDevice=devices[0];
+      renderDevice(currentDevice);
+      connectBtn.disabled=!currentDevice.gatt;
+      disconnectBtn.disabled=!(currentDevice.gatt&&currentDevice.gatt.connected);
+      document.getElementById('reconnect').disabled=!currentDevice.gatt;
+      status('Restored 1 previously authorized device: '+(currentDevice.name||'unnamed device')+'. This is a remembered site permission, not a fresh nearby scan.');
+    }else{
+      status('Restored '+added+' previously authorized device(s). Choose a device using Scan / Select to make it the active connection. Restored entries may be out of range or powered off.');
+    }
+  }catch(err){
+    status('Could not restore previous site permissions ['+(err&&err.name?err.name:'UnknownError')+']: '+(err&&err.message?err.message:'browser error')+'. Try Scan / Select or review browser site permissions.');
+  }
+});
+if(navigator.bluetooth){
+  navigator.bluetooth.addEventListener('availabilitychanged',()=>refreshDiagnostics());
+}
 chooseBtn.addEventListener('click',async()=>{
   if(!window.isSecureContext){status('Bluetooth requires a secure context. Open the published HTTPS GitHub Pages site or localhost.');return;}
   if(!navigator.bluetooth||!navigator.bluetooth.requestDevice){
