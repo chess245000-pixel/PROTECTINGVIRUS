@@ -2,7 +2,7 @@
 """Consent-based device health dashboard. No packet capture or private payload collection."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
-import json, os, secrets, threading
+import json, os, secrets, threading, re
 from datetime import datetime, timezone
 
 API_KEY = os.environ.get("SCG_API_KEY") or secrets.token_urlsafe(24)
@@ -10,6 +10,8 @@ HOST = os.environ.get("SCG_HOST", "127.0.0.1")
 PORT = int(os.environ.get("SCG_PORT", "8787"))
 DEVICES = {}
 LOCK = threading.Lock()
+MAX_DEVICES = 500
+DEVICE_ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,200}$")
 
 DASHBOARD = r"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -46,10 +48,17 @@ setInterval(()=>{if(apiKey)refresh()},5000);
 </script></body></html>"""
 
 class Handler(BaseHTTPRequestHandler):
+    def send_security_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
+        self.send_header("Cache-Control", "no-store")
+
     def send_json(self, status, obj):
         body = json.dumps(obj).encode()
         self.send_response(status); self.send_header("Content-Type","application/json; charset=utf-8")
-        self.send_header("Content-Length",str(len(body))); self.send_header("Cache-Control","no-store")
+        self.send_header("Content-Length",str(len(body))); self.send_security_headers()
         self.end_headers(); self.wfile.write(body)
     def authorized(self):
         return secrets.compare_digest(self.headers.get("X-API-Key",""), API_KEY)
@@ -58,24 +67,42 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             body=DASHBOARD.encode()
             self.send_response(200); self.send_header("Content-Type","text/html; charset=utf-8")
-            self.send_header("Content-Length",str(len(body))); self.end_headers(); self.wfile.write(body); return
+            self.send_header("Content-Length",str(len(body))); self.send_security_headers()
+            self.end_headers(); self.wfile.write(body); return
         if path == "/api/devices":
             if not self.authorized(): return self.send_json(401,{"error":"Unauthorized"})
             with LOCK: devices=list(DEVICES.values())
             return self.send_json(200,{"devices":devices})
         self.send_json(404,{"error":"Not found"})
+    def do_DELETE(self):
+        prefix="/api/devices/"
+        path=urlparse(self.path).path
+        if not path.startswith(prefix): return self.send_json(404,{"error":"Not found"})
+        if not self.authorized(): return self.send_json(401,{"error":"Unauthorized"})
+        device_id=path[len(prefix):]
+        if not DEVICE_ID_RE.fullmatch(device_id): return self.send_json(400,{"error":"Invalid device ID"})
+        with LOCK: existed=DEVICES.pop(device_id,None) is not None
+        return self.send_json(200,{"ok":True,"removed":existed})
     def do_POST(self):
         if urlparse(self.path).path != "/api/report": return self.send_json(404,{"error":"Not found"})
         if not self.authorized(): return self.send_json(401,{"error":"Unauthorized"})
         try:
             n=int(self.headers.get("Content-Length","0"))
             if n < 2 or n > 16384: return self.send_json(413,{"error":"Invalid report size"})
+            if "application/json" not in self.headers.get("Content-Type","").lower():
+                return self.send_json(415,{"error":"Content-Type must be application/json"})
             data=json.loads(self.rfile.read(n))
             required=("device_id","hostname","system","release","reported_at")
-            if not all(isinstance(data.get(k),str) for k in required): return self.send_json(400,{"error":"Missing fields"})
-            clean={k:str(data.get(k,""))[:200] for k in ("device_id","hostname","system","release","local_ip","reported_at","agent_version")}
+            if not isinstance(data,dict) or not all(isinstance(data.get(k),str) and data[k].strip() for k in required):
+                return self.send_json(400,{"error":"Missing or invalid fields"})
+            if not DEVICE_ID_RE.fullmatch(data["device_id"]): return self.send_json(400,{"error":"Invalid device ID"})
+            allowed=("device_id","hostname","system","release","local_ip","reported_at","agent_version")
+            clean={k:str(data.get(k,""))[:200] for k in allowed}
             clean["received_at"]=datetime.now(timezone.utc).isoformat(timespec="seconds")
-            with LOCK: DEVICES[clean["device_id"]]=clean
+            with LOCK:
+                if clean["device_id"] not in DEVICES and len(DEVICES)>=MAX_DEVICES:
+                    return self.send_json(503,{"error":"Device registry is full; forget stale devices first"})
+                DEVICES[clean["device_id"]]=clean
             return self.send_json(200,{"ok":True,"received_at":clean["received_at"]})
         except (ValueError, json.JSONDecodeError): return self.send_json(400,{"error":"Invalid JSON"})
     def log_message(self, fmt, *args): print("%s - %s"%(self.client_address[0],fmt%args))
