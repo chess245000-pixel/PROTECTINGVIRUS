@@ -157,6 +157,19 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
 <div id="pairedScreenStatus" class="status" role="status" aria-live="polite">Bluetooth connection does not provide screen access. The phone owner must approve screen sharing first.</div>
 </section>
 <section class="card">
+<section class="card" id="wifiDiscoveryPanel">
+<h2>01B // WI-FI NETWORK & OWNER-APPROVED LINK</h2>
+<p>This panel checks this browser's network status. A normal website cannot scan every phone on your local Wi-Fi, read the router's client list, or open another phone's screen just because both devices share a network. There is no universal app-free LAN device scanner in a browser.</p>
+<div class="connect-steps">
+  <div class="connect-step"><b>01 / NETWORK</b><span>Keep both devices online. The phone owner opens this HTTPS website and chooses to share.</span></div>
+  <div class="connect-step"><b>02 / APPROVE</b><span>The owner taps Share this device screen and approves the operating-system/browser capture prompt if supported.</span></div>
+  <div class="connect-step"><b>03 / VIEW</b><span>Use the temporary screen-share code in the authorized viewer below. Both devices must stay online.</span></div>
+</div>
+<div id="wifiNetworkStatus" class="status" role="status" aria-live="polite">Network status has not been checked yet.</div>
+<button id="checkWifiStatus" type="button">Check Wi-Fi / internet status</button>
+<p class="notice">Browser network status does not prove that both devices are on the same Wi-Fi, and it does not discover other devices. Screen video uses WebRTC over the network, not Bluetooth. Some networks require TURN relay support, which this static site does not host.</p>
+</section>
+
 <h2>02 // Share secure session link</h2>
 <p>For the other phone to open this website, its owner must open the website link on that phone. Bluetooth pairing alone cannot remotely launch a webpage on another phone.</p>
 <button id="share">Share website link</button>
