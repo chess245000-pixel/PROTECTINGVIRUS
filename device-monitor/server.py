@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Consent-based device health dashboard. No packet capture or private payload collection."""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse
+import json, os, secrets, threading
+from datetime import datetime, timezone
+
+API_KEY = os.environ.get("SCG_API_KEY") or secrets.token_urlsafe(24)
+HOST = os.environ.get("SCG_HOST", "127.0.0.1")
+PORT = int(os.environ.get("SCG_PORT", "8787"))
+DEVICES = {}
+LOCK = threading.Lock()
+
+DASHBOARD = r"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shivam Cyber Guard — Device Monitor</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,Segoe UI,sans-serif;background:#07111f;color:#e8f1ff}
+body{margin:0;padding:24px;max-width:1200px;margin-inline:auto}h1{margin-bottom:4px}
+.muted{color:#9fb2cc}.panel{background:#101f33;border:1px solid #233a56;border-radius:14px;padding:18px;margin:18px 0}
+input,button{font:inherit;border-radius:8px;padding:10px;border:1px solid #35516f;background:#091727;color:#e8f1ff}
+button{background:#176cbe;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.stat{padding:14px;background:#0a192b;border-radius:10px}.stat strong{display:block;font-size:1.4rem;margin-top:4px}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;border-bottom:1px solid #233a56;overflow-wrap:anywhere}
+.wrap{overflow:auto}.ok{color:#65e6ac}.warn{color:#ffd27a}
+</style></head><body>
+<h1>🛡️ SHIVAM CYBER GUARD</h1><div class="muted">Consent-based device health monitor</div>
+<div class="panel"><b>Dashboard access</b><p class="muted">Enter the shared API key configured on the server. Data is held in server memory only.</p>
+<input id="key" type="password" placeholder="SCG API key" autocomplete="off"><button id="save">Connect dashboard</button>
+<span id="status" class="muted">Not connected</span></div>
+<div class="grid"><div class="stat">Connected devices<strong id="count">0</strong></div><div class="stat">Last update<strong id="last">—</strong></div><div class="stat">Data mode<strong>Health telemetry</strong></div></div>
+<div class="panel"><h2>Registered devices</h2><div class="muted">Only devices running the companion agent after local owner approval appear here.</div>
+<div class="wrap"><table><thead><tr><th>Device</th><th>Operating system</th><th>Local IP</th><th>Agent time</th><th>Last seen</th></tr></thead><tbody id="rows"><tr><td colspan="5">Connect to load data.</td></tr></tbody></table></div></div>
+<div class="panel"><h2>Recent reports received by this server</h2><div class="muted">This shows telemetry submitted by the companion agent—not all network traffic from the device.</div><div id="reports">No reports yet.</div></div>
+<script>
+const $=id=>document.getElementById(id); let apiKey="";
+$("save").onclick=()=>{apiKey=$("key").value.trim();if(!apiKey){$("status").textContent=" Enter API key";return;}refresh();};
+async function refresh(){try{const r=await fetch("/api/devices",{headers:{"X-API-Key":apiKey}});if(!r.ok)throw Error(r.status===401?"Invalid API key":"Server error "+r.status);
+const d=await r.json();$("status").textContent=" Connected • auto-refreshing";$("status").className="ok";$("count").textContent=d.devices.length;
+$("last").textContent=d.devices.length?new Date(Math.max(...d.devices.map(x=>Date.parse(x.received_at)))).toLocaleTimeString():"—";
+$("rows").innerHTML=d.devices.length?d.devices.map(x=>'<tr><td>'+esc(x.hostname)+'<br><span class="muted">'+esc(x.device_id)+'</span></td><td>'+esc(x.system)+' '+esc(x.release)+'</td><td>'+esc(x.local_ip||"not reported")+'</td><td>'+esc(x.reported_at||"—")+'</td><td>'+esc(x.received_at)+'</td></tr>').join(""):'<tr><td colspan="5">No devices have reported yet.</td></tr>';
+$("reports").innerHTML=d.devices.length?d.devices.slice().reverse().map(x=>'<div class="stat" style="margin:8px 0"><b>'+esc(x.hostname)+'</b> <span class="muted">'+esc(x.received_at)+'</span><pre>'+esc(JSON.stringify({system:x.system,release:x.release,local_ip:x.local_ip,agent_version:x.agent_version},null,2))+'</pre></div>').join(""):"No reports yet.";
+}catch(e){$("status").textContent=" "+e.message;$("status").className="warn";}}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+setInterval(()=>{if(apiKey)refresh()},5000);
+</script></body></html>"""
+
+class Handler(BaseHTTPRequestHandler):
+    def send_json(self, status, obj):
+        body = json.dumps(obj).encode()
+        self.send_response(status); self.send_header("Content-Type","application/json; charset=utf-8")
+        self.send_header("Content-Length",str(len(body))); self.send_header("Cache-Control","no-store")
+        self.end_headers(); self.wfile.write(body)
+    def authorized(self):
+        return secrets.compare_digest(self.headers.get("X-API-Key",""), API_KEY)
+    def do_GET(self):
+        path=urlparse(self.path).path
+        if path == "/":
+            body=DASHBOARD.encode()
+            self.send_response(200); self.send_header("Content-Type","text/html; charset=utf-8")
+            self.send_header("Content-Length",str(len(body))); self.end_headers(); self.wfile.write(body); return
+        if path == "/api/devices":
+            if not self.authorized(): return self.send_json(401,{"error":"Unauthorized"})
+            with LOCK: devices=list(DEVICES.values())
+            return self.send_json(200,{"devices":devices})
+        self.send_json(404,{"error":"Not found"})
+    def do_POST(self):
+        if urlparse(self.path).path != "/api/report": return self.send_json(404,{"error":"Not found"})
+        if not self.authorized(): return self.send_json(401,{"error":"Unauthorized"})
+        try:
+            n=int(self.headers.get("Content-Length","0"))
+            if n < 2 or n > 16384: return self.send_json(413,{"error":"Invalid report size"})
+            data=json.loads(self.rfile.read(n))
+            required=("device_id","hostname","system","release","reported_at")
+            if not all(isinstance(data.get(k),str) for k in required): return self.send_json(400,{"error":"Missing fields"})
+            clean={k:str(data.get(k,""))[:200] for k in ("device_id","hostname","system","release","local_ip","reported_at","agent_version")}
+            clean["received_at"]=datetime.now(timezone.utc).isoformat(timespec="seconds")
+            with LOCK: DEVICES[clean["device_id"]]=clean
+            return self.send_json(200,{"ok":True,"received_at":clean["received_at"]})
+        except (ValueError, json.JSONDecodeError): return self.send_json(400,{"error":"Invalid JSON"})
+    def log_message(self, fmt, *args): print("%s - %s"%(self.client_address[0],fmt%args))
+
+if __name__=="__main__":
+    print("SHIVAM CYBER GUARD monitor")
+    print("Dashboard: http://127.0.0.1:%s/"%PORT)
+    print("API key (share only with devices you authorize): %s"%API_KEY)
+    print("Memory-only storage. Do not expose publicly without HTTPS and access controls.")
+    ThreadingHTTPServer((HOST,PORT),Handler).serve_forever()
