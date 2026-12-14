@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Opt-in companion agent: reports basic device health metadata only."""
-import json, os, platform, socket, time, uuid\nfrom urllib.parse import urlparse
+import json, os, platform, socket, time, uuid
+from urllib.parse import urlparse
 from datetime import datetime, timezone
 from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
@@ -8,7 +9,16 @@ from urllib.error import URLError, HTTPError
 SERVER = os.environ.get("SCG_SERVER", "http://127.0.0.1:8787").rstrip("/")
 API_KEY = os.environ.get("SCG_API_KEY", "")
 INTERVAL = max(10, int(os.environ.get("SCG_INTERVAL", "15")))
-AGENT_VERSION = "2.0"\n\ndef validate_server_url(url):\n    parsed = urlparse(url)\n    host = (parsed.hostname or "").lower()\n    local = host in ("localhost", "127.0.0.1", "::1")\n    if parsed.scheme != "https" and not local:\n        raise ValueError("Remote monitoring requires HTTPS. Use https:// for any non-local server; plain HTTP is allowed only for localhost testing.")\n    if parsed.scheme not in ("http", "https") or not parsed.netloc:\n        raise ValueError("SCG_SERVER must be a valid http://localhost URL or an https:// URL.")
+AGENT_VERSION = "2.0"
+
+def validate_server_url(url):
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    local = host in ("localhost", "127.0.0.1", "::1")
+    if parsed.scheme != "https" and not local:
+        raise ValueError("Remote monitoring requires HTTPS. Use https:// for any non-local server; plain HTTP is allowed only for localhost testing.")
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError("SCG_SERVER must be a valid http://localhost URL or an https:// URL.")
 
 def local_ip():
     try:
@@ -29,7 +39,8 @@ def main():
     payload={"device_id":device_id,"hostname":socket.gethostname(),"system":platform.system(),
       "release":platform.release(),"local_ip":local_ip(),
       "reported_at":datetime.now(timezone.utc).isoformat(timespec="seconds"),"agent_version":AGENT_VERSION}
-    print("Reporting only allow-listed health metadata to",SERVER,"every",INTERVAL,"seconds.")\n    print("No screen, files, passwords, messages, or packet contents are collected. Press Ctrl+C to stop.")
+    print("Reporting only allow-listed health metadata to",SERVER,"every",INTERVAL,"seconds.")
+    print("No screen, files, passwords, messages, or packet contents are collected. Press Ctrl+C to stop.")
     while True:
         payload["local_ip"]=local_ip()
         payload["reported_at"]=datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -42,4 +53,5 @@ def main():
 
 if __name__=="__main__":
     try: main()
-    except KeyboardInterrupt: print("\nStopped.")
+    except KeyboardInterrupt: print("
+Stopped.")
