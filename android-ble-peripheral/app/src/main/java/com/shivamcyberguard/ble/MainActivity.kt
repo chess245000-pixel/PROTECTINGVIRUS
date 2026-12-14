@@ -25,7 +25,6 @@ import java.util.UUID
 
 class MainActivity : Activity() {
     companion object {
-        // Must match the optional service UUID requested by index.html.
         private val SERVICE_UUID: UUID = UUID.fromString("7c2e0001-8f2a-4c6d-a3b1-5e7d9a0c1000")
         private val STATUS_UUID: UUID = UUID.fromString("7c2e0002-8f2a-4c6d-a3b1-5e7d9a0c1000")
         private const val PERMISSION_REQUEST = 45
@@ -37,11 +36,12 @@ class MainActivity : Activity() {
     private var gattServer: BluetoothGattServer? = null
     private var advertiseCallback: AdvertiseCallback? = null
     private var isAdvertising = false
+    private var isStarting = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildUi()
-        updateStatus("Stopped. Tap Start BLE Peripheral to advertise this phone to nearby compatible BLE browsers.")
+        updateStatus("Stopped. Tap Start BLE Peripheral to advertise this phone to a compatible nearby browser.")
     }
 
     private fun buildUi() {
@@ -69,11 +69,10 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
-    private fun requiredPermissions(): Array<String> {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    private fun requiredPermissions(): Array<String> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             arrayOf(Manifest.permission.BLUETOOTH_ADVERTISE, Manifest.permission.BLUETOOTH_CONNECT)
         } else emptyArray()
-    }
 
     private fun hasRequiredPermissions(): Boolean =
         requiredPermissions().all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
@@ -95,134 +94,208 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == PERMISSION_REQUEST) {
             if (hasRequiredPermissions()) startPeripheral()
-            else updateStatus("Bluetooth permission was denied. Nothing is being advertised.")
+            else updateStatus("Bluetooth permission denied. Nothing is being advertised.")
         }
     }
 
     private fun startPeripheral() {
-        if (isAdvertising) {
-            updateStatus("Already advertising. Keep this app open, then use the website's Bluetooth picker.")
+        if (isAdvertising || isStarting) {
+            updateStatus("BLE peripheral is already starting or advertising. Keep this app open while connecting.")
             return
         }
+
         val manager = getSystemService(BLUETOOTH_SERVICE) as BluetoothManager
-        val adapter: BluetoothAdapter? = manager.adapter
-        if (adapter == null || !adapter.isEnabled) {
-            updateStatus("Bluetooth is unavailable or switched off. Turn Bluetooth on in Android settings, then retry.")
+        val adapter: BluetoothAdapter? = try {
+            manager.adapter
+        } catch (error: SecurityException) {
+            updateStatus("Android denied Bluetooth access. Grant Nearby devices permissions and retry.")
             return
         }
-        val advertiser = adapter.bluetoothLeAdvertiser
+
+        if (adapter == null || !adapter.isEnabled) {
+            updateStatus("Bluetooth is unavailable or switched off. Turn it on in Android settings, then retry.")
+            return
+        }
+
+        val advertiser = try {
+            adapter.bluetoothLeAdvertiser
+        } catch (error: SecurityException) {
+            updateStatus("Android denied BLE advertising access. Check Nearby devices permissions.")
+            return
+        }
         if (advertiser == null) {
-            updateStatus("This phone does not expose BLE advertising. This app cannot enable peripheral mode on unsupported hardware.")
+            updateStatus("This phone does not expose BLE advertising/peripheral mode. The website cannot enable unsupported hardware.")
             return
         }
 
         val service = BluetoothGattService(SERVICE_UUID, BluetoothGattService.SERVICE_TYPE_PRIMARY)
-        val statusCharacteristic = BluetoothGattCharacteristic(
-            STATUS_UUID,
-            BluetoothGattCharacteristic.PROPERTY_READ,
-            BluetoothGattCharacteristic.PERMISSION_READ
+        service.addCharacteristic(
+            BluetoothGattCharacteristic(
+                STATUS_UUID,
+                BluetoothGattCharacteristic.PROPERTY_READ,
+                BluetoothGattCharacteristic.PERMISSION_READ
+            )
         )
-        service.addCharacteristic(statusCharacteristic)
 
-        gattServer = manager.openGattServer(this, object : BluetoothGattServerCallback() {
-            override fun onConnectionStateChange(device: android.bluetooth.BluetoothDevice, status: Int, newState: Int) {
-                runOnUiThread {
-                    if (newState == BluetoothGatt.STATE_CONNECTED) {
-                        updateStatus("Connected to a browser/device. Only the public SCG readiness status is exposed.")
-                    } else if (isAdvertising) {
-                        updateStatus("Advertising SCG Phone Peripheral. No screen, files, messages, or private data are exposed.")
-                    }
-                }
-            }
-
-            override fun onCharacteristicReadRequest(
-                device: android.bluetooth.BluetoothDevice,
-                requestId: Int,
-                offset: Int,
-                characteristic: BluetoothGattCharacteristic
-            ) {
-                if (characteristic.uuid != STATUS_UUID) {
-                    gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_REQUEST_NOT_SUPPORTED, offset, null)
-                    return
-                }
-                val value = "SCG BLE Peripheral Ready".toByteArray(StandardCharsets.UTF_8)
-                val response = if (offset in 0..value.size) value.copyOfRange(offset, value.size) else null
-                val result = if (response == null) BluetoothGatt.GATT_INVALID_OFFSET else BluetoothGatt.GATT_SUCCESS
-                gattServer?.sendResponse(device, requestId, result, offset, response)
-            }
-        })
-
-        if (gattServer == null || gattServer?.addService(service) != true) {
-            gattServer?.close()
-            gattServer = null
-            updateStatus("Could not create the BLE GATT service on this phone.")
-            return
-        }
+        val settings = AdvertiseSettings.Builder()
+            .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
+            .setConnectable(true)
+            .setTimeout(0)
+            .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
+            .build()
+        val advertisement = AdvertiseData.Builder()
+            .addServiceUuid(ParcelUuid(SERVICE_UUID))
+            .setIncludeDeviceName(false)
+            .build()
+        val scanResponse = AdvertiseData.Builder()
+            .setIncludeDeviceName(true)
+            .build()
 
         val callback = object : AdvertiseCallback() {
             override fun onStartSuccess(settingsInEffect: AdvertiseSettings) {
+                isStarting = false
                 isAdvertising = true
                 runOnUiThread {
                     startButton.isEnabled = false
                     stopButton.isEnabled = true
-                    updateStatus("ADVERTISING: SCG Phone Peripheral. Now open the SHIVAM CYBER GUARD website on another device and choose this phone in the BLE picker. Keep this app open.")
+                    updateStatus("ADVERTISING: SCG Phone Peripheral. On another device, open the website and tap Find SCG Phone (BLE). Only the public readiness status is exposed.")
                 }
             }
 
             override fun onStartFailure(errorCode: Int) {
+                isStarting = false
                 isAdvertising = false
-                gattServer?.close()
+                try { gattServer?.close() } catch (_: Exception) {}
                 gattServer = null
                 runOnUiThread {
                     startButton.isEnabled = true
                     stopButton.isEnabled = false
-                    updateStatus("BLE advertising failed (code $errorCode). Try turning Bluetooth off/on, close other BLE apps, and retry.")
+                    updateStatus("BLE advertising failed (code $errorCode). This phone/OS may not support peripheral advertising, or another app may be using it. No connection is active.")
                 }
             }
         }
         advertiseCallback = callback
+
         try {
-            val settings = AdvertiseSettings.Builder()
-                .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
-                .setConnectable(true)
-                .setTimeout(0)
-                .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
-                .build()
-            val data = AdvertiseData.Builder()
-                .addServiceUuid(ParcelUuid(SERVICE_UUID))
-                .setIncludeDeviceName(false)
-                .build()
-            val scanResponse = AdvertiseData.Builder()
-                .setIncludeDeviceName(true)
-                .build()
-            advertiser.startAdvertising(settings, data, scanResponse, callback)
-        } catch (security: SecurityException) {
-            gattServer?.close()
+            gattServer = manager.openGattServer(this, object : BluetoothGattServerCallback() {
+                override fun onServiceAdded(status: Int, addedService: BluetoothGattService) {
+                    if (addedService.uuid != SERVICE_UUID) return
+                    if (status != BluetoothGatt.GATT_SUCCESS) {
+                        isStarting = false
+                        try { gattServer?.close() } catch (_: Exception) {}
+                        gattServer = null
+                        runOnUiThread {
+                            startButton.isEnabled = true
+                            stopButton.isEnabled = false
+                            updateStatus("Android could not register the SCG GATT service (status $status). Restart the app and retry.")
+                        }
+                        return
+                    }
+
+                    // Android adds GATT services asynchronously. Start advertising only after registration succeeds.
+                    try {
+                        advertiser.startAdvertising(settings, advertisement, scanResponse, callback)
+                    } catch (error: SecurityException) {
+                        isStarting = false
+                        try { gattServer?.close() } catch (_: Exception) {}
+                        gattServer = null
+                        runOnUiThread {
+                            startButton.isEnabled = true
+                            stopButton.isEnabled = false
+                            updateStatus("Android blocked BLE advertising. Check Nearby devices permissions and retry.")
+                        }
+                    } catch (error: Exception) {
+                        isStarting = false
+                        try { gattServer?.close() } catch (_: Exception) {}
+                        gattServer = null
+                        runOnUiThread {
+                            startButton.isEnabled = true
+                            stopButton.isEnabled = false
+                            updateStatus("Could not start BLE advertising: ${error.message ?: "unknown error"}")
+                        }
+                    }
+                }
+
+                override fun onConnectionStateChange(
+                    device: android.bluetooth.BluetoothDevice,
+                    status: Int,
+                    newState: Int
+                ) {
+                    runOnUiThread {
+                        if (newState == BluetoothGatt.STATE_CONNECTED) {
+                            updateStatus("Connected to a browser/device. Only the public SCG readiness status is exposed.")
+                        } else if (isAdvertising) {
+                            updateStatus("Advertising SCG Phone Peripheral. No screen, files, messages, or private data are exposed.")
+                        }
+                    }
+                }
+
+                override fun onCharacteristicReadRequest(
+                    device: android.bluetooth.BluetoothDevice,
+                    requestId: Int,
+                    offset: Int,
+                    characteristic: BluetoothGattCharacteristic
+                ) {
+                    if (characteristic.uuid != STATUS_UUID) {
+                        gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_REQUEST_NOT_SUPPORTED, offset, null)
+                        return
+                    }
+                    val value = "SCG BLE Peripheral Ready".toByteArray(StandardCharsets.UTF_8)
+                    val response = if (offset in 0..value.size) value.copyOfRange(offset, value.size) else null
+                    val result = if (response == null) BluetoothGatt.GATT_INVALID_OFFSET else BluetoothGatt.GATT_SUCCESS
+                    gattServer?.sendResponse(device, requestId, result, offset, response)
+                }
+            })
+
+            if (gattServer == null) {
+                isStarting = false
+                updateStatus("Android could not open a BLE GATT server. Try another device or Android version.")
+                return
+            }
+
+            isStarting = true
+            startButton.isEnabled = false
+            updateStatus("Registering SCG BLE service… Advertising will begin only after Android confirms service registration.")
+            val queued = gattServer?.addService(service) == true
+            if (!queued) {
+                isStarting = false
+                try { gattServer?.close() } catch (_: Exception) {}
+                gattServer = null
+                startButton.isEnabled = true
+                updateStatus("Android rejected the SCG GATT service. Restart the app and retry.")
+            }
+        } catch (error: SecurityException) {
+            isStarting = false
+            try { gattServer?.close() } catch (_: Exception) {}
             gattServer = null
-            updateStatus("Android blocked Bluetooth advertising. Check nearby-device permissions and retry.")
+            startButton.isEnabled = true
+            updateStatus("Android denied BLE server access. Grant Bluetooth permissions and retry.")
         } catch (error: Exception) {
-            gattServer?.close()
+            isStarting = false
+            try { gattServer?.close() } catch (_: Exception) {}
             gattServer = null
-            updateStatus("Could not start BLE advertising: ${error.message ?: "unknown error"}")
+            startButton.isEnabled = true
+            updateStatus("Could not initialize BLE service: ${error.message ?: "unknown error"}")
         }
     }
 
     private fun stopPeripheral() {
-        val adapter = (getSystemService(BLUETOOTH_SERVICE) as BluetoothManager).adapter
         try {
             if (hasRequiredPermissions()) {
+                val adapter = (getSystemService(BLUETOOTH_SERVICE) as BluetoothManager).adapter
                 advertiseCallback?.let { adapter?.bluetoothLeAdvertiser?.stopAdvertising(it) }
             }
         } catch (_: Exception) {
-            // Cleanup continues even if the OS has already stopped advertising.
+            // Continue cleanup even if Bluetooth was disabled or permission was revoked.
         }
         advertiseCallback = null
         isAdvertising = false
+        isStarting = false
         try { gattServer?.close() } catch (_: Exception) {}
         gattServer = null
-        startButton.isEnabled = true
-        stopButton.isEnabled = false
-        updateStatus("Stopped. This phone is no longer advertising the SCG BLE service.")
+        if (::startButton.isInitialized) startButton.isEnabled = true
+        if (::stopButton.isInitialized) stopButton.isEnabled = false
+        if (::statusText.isInitialized) updateStatus("Stopped. This phone is no longer advertising the SCG BLE service.")
     }
 
     private fun updateStatus(message: String) {
