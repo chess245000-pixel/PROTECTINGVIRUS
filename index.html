@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SHIVAM CYBER GUARD — Baasha-Inspired Cyber Interface</title>
+<title>BAASHA — Cyber Command & AI Assistant</title>
 <style>
 :root{color-scheme:dark;--bg:#050505;--panel:#100d0b;--line:#5d1a16;--red:#ed1c24;--gold:#d8ad58;--muted:#c4b9b0;--amber:#ffd36a;--green:#ff3b32}
 *{box-sizing:border-box}
@@ -80,6 +80,15 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
 .connect-step b{display:block;color:#f1c56e;margin-bottom:6px}
 .connect-action{background:linear-gradient(135deg,#ed1c24,#63080c);border:1px solid #ff6a5f;color:white;padding:13px 18px;font-weight:800;letter-spacing:1px;cursor:pointer}
 
+
+/* BAASHA voice and command assistant */
+#baashaAssistant{border:1px solid #b78a3b;background:linear-gradient(145deg,#171006,#080707);padding:20px;margin:18px 0;box-shadow:0 0 30px #ed1c2415}
+#baashaAssistant h2{color:#f4d28a}
+.baasha-chat{background:#050505;border:1px solid #4c261a;min-height:110px;max-height:260px;overflow:auto;padding:12px;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.baasha-row{display:flex;gap:8px;flex-wrap:wrap}
+.baasha-row input{flex:1;min-width:180px;background:#090807;color:#fff;border:1px solid #75442b;padding:12px}
+.baasha-tag{font-size:12px;color:#d8bd83}
+
 </style>
 </head>
 <body>
@@ -87,7 +96,7 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
 <div id="bootIntro" role="dialog" aria-modal="true" aria-label="Cinematic cyber opening">
   <div class="boot-grid" aria-hidden="true"></div>
   <div class="boot-panel">
-    <div class="boot-kicker">SHIVAM CYBER GUARD // CINEMATIC STARTUP</div>
+    <div class="boot-kicker">BAASHA // CINEMATIC STARTUP</div>
     <div class="boot-title">SYSTEM<br><span style="color:#ed1c24">AWAKENING</span></div>
     <div class="boot-kicker">INITIALIZING DEFENSE INTERFACE</div>
     <div class="boot-line" aria-hidden="true"><span></span></div>
@@ -106,11 +115,27 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
 <main>
 <header>
 <span class="pill">◉ CYBER DEFENSE SYSTEM · USER-CONTROLLED</span>
-<h1>SHIVAM CYBER GUARD</h1>
+<h1>BAASHA</h1>
 <p>BAASHA-INSPIRED • CINEMATIC RED & GOLD COMMAND MODE</p>
 <small>LIVE DEVICE TOOLS · EXPLICIT CONSENT · SECURE BY DESIGN</small>
 <div style="margin-top:18px;color:#ff7b86;font-size:11px;letter-spacing:2px">[ SYSTEM ONLINE ] — CINEMATIC VISUAL MODE · CONSENT REQUIRED</div>
 </header>
+
+<section class="card" id="baashaAssistant" aria-labelledby="baashaAssistantTitle">
+  <span class="pill">BAASHA AI // VOICE COMMAND</span>
+  <h2 id="baashaAssistantTitle">BAASHA ASSISTANT</h2>
+  <p>Talk or type a command to control supported SCG website features, hear responses, and ask what this browser session currently knows. Voice features depend on browser support.</p>
+  <div class="baasha-chat" id="baashaChat" role="log" aria-live="polite">BAASHA: Ready. Try “show Bluetooth”, “show Wi-Fi status”, “open screen sharing”, or “what data have you collected?”</div>
+  <div class="baasha-row">
+    <input id="baashaCommand" type="text" autocomplete="off" placeholder="Type a command in Hindi or English…" aria-label="Command for BAASHA assistant">
+    <button id="baashaSend" type="button">Send command</button>
+    <button id="baashaSpeak" type="button" class="secondary">🎙 Speak</button>
+    <button id="baashaStopVoice" type="button" class="secondary">Stop voice</button>
+  </div>
+  <p class="baasha-tag" id="baashaAssistantStatus" role="status">Privacy: this starter assistant processes commands in this page. It does not secretly collect files, messages, passwords, contacts, or device contents.</p>
+  <div class="notice">Capability note: This is a local command assistant, not a connected large-language-model service yet. It can run the listed website actions and report session-visible data. A real open-ended AI that edits site code needs a secure backend/API; never put a secret API key in public GitHub Pages JavaScript.</div>
+</section>
+
 
 <section class="connect-hero" id="connectDevicePanel">
   <span class="pill">SECURE DEVICE LINK</span>
@@ -225,7 +250,7 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
 </ul>
 <p class="notice">This page does not request, collect, or transmit private phone data and cannot send a permission prompt to another phone on its own. Only the device owner can approve access using the operating system's supported consent flow.</p>
 </section>
-<footer>SHIVAM CYBER GUARD // BAASHA-INSPIRED UI // AUTHORIZED ACCESS ONLY</footer>
+<footer>BAASHA // BAASHA-INSPIRED UI // AUTHORIZED ACCESS ONLY</footer>
 </main>
 
 <script>
@@ -238,6 +263,107 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
   window.setTimeout(closeIntro,6500);
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!intro.classList.contains('boot-out'))closeIntro();});
 })();
+
+/* BAASHA safe, local command assistant. Only predefined website actions are executed. */
+(()=>{
+  const chat=document.getElementById('baashaChat');
+  const input=document.getElementById('baashaCommand');
+  const send=document.getElementById('baashaSend');
+  const speak=document.getElementById('baashaSpeak');
+  const stopVoice=document.getElementById('baashaStopVoice');
+  const assistantStatus=document.getElementById('baashaAssistantStatus');
+  if(!chat||!input||!send)return;
+  let recognition=null;
+  const addLine=(who,msg)=>{
+    const line=document.createElement('div');
+    line.textContent=who+': '+msg;
+    chat.appendChild(line);
+    chat.scrollTop=chat.scrollHeight;
+  };
+  const say=(msg)=>{
+    addLine('BAASHA',msg);
+    if('speechSynthesis' in window){
+      try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(msg);u.lang=/[\u0900-\u097F]/.test(msg)?'hi-IN':'en-IN';window.speechSynthesis.speak(u);}catch(e){}
+    }
+  };
+  const clickIf=(id)=>{const el=document.getElementById(id);if(el){el.click();return true;}return false;};
+  const go=(id)=>{const el=document.getElementById(id);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});return true;}return false;};
+  const report=()=>{
+    const names=[...document.querySelectorAll('#radarList .device')].map(el=>el.innerText.trim()).filter(Boolean);
+    const selected=window.selectedDevices&&typeof window.selectedDevices.size==='number'?window.selectedDevices.size:null;
+    const connected=!!(window.currentDevice&&window.currentDevice.gatt&&window.currentDevice.gatt.connected);
+    const online=navigator.onLine?'online':'offline';
+    const sharing=!!(window.screenStream&&window.screenStream.active);
+    const lines=[
+      'Current page/network: '+online+'.',
+      'Bluetooth devices selected in this page session: '+(selected===null?names.length:selected)+'.',
+      'Bluetooth GATT connected in this page session: '+(connected?'yes':'no')+'.',
+      'Screen-sharing stream active in this page session: '+(sharing?'yes':'not reported active')+'.',
+      'This page does not have access to a full nearby-device list, Wi-Fi router client list, private phone files, messages, passwords, or contacts.'
+    ];
+    if(names.length)lines.push('Visible selected-device entries: '+names.join(' | '));
+    return lines.join(' ');
+  };
+  const run=(raw)=>{
+    const q=raw.trim().toLowerCase();
+    if(!q)return;
+    addLine('YOU',raw);
+    input.value='';
+    if(/what data|data collect|collected data|kya data|kaun sa data|report|session report|status report|data bata/.test(q)){
+      say(report());return;
+    }
+    if(/stop.*(voice|bol|awaz)|voice stop/.test(q)){
+      if('speechSynthesis' in window)window.speechSynthesis.cancel();
+      addLine('BAASHA','Voice playback stopped.');return;
+    }
+    if(/(bluetooth|ब्लूटूथ).*(open|show|dikha|kholo|section)|show.*bluetooth|bluetooth panel/.test(q)){
+      go('capabilityStatus');say('Bluetooth discovery section opened. Select a compatible device from the browser picker; ordinary phones may not appear.');return;
+    }
+    if(/(wifi|wi-fi|वाइ.?फाइ).*(status|check|show|dikha|network)|show.*wifi/.test(q)){
+      go('wifiDiscoveryPanel');
+      if(!clickIf('checkWifiStatus'))say('Wi-Fi status panel opened.');return;
+    }
+    if(/(screen share|share screen|screen sharing|screen wala|screen dekho|स्क्रीन शेयर)/.test(q)){
+      go('startScreenShare');say('Screen sharing section opened. The device owner must start sharing and approve the browser prompt.');return;
+    }
+    if(/(connect|pair|scan).*(device|bluetooth)|device scan|scan device/.test(q)){
+      go('choose');say('Bluetooth device picker section opened. Press Scan or Select BLE device and choose a device from the system picker.');return;
+    }
+    if(/(website link|share link|link bhej|copy link)/.test(q)){
+      go('share');say('Website link section opened. Use Share website link or Copy website link.');return;
+    }
+    if(/(clear|remove).*(session|device list|list)/.test(q)){
+      if(window.confirm('Clear only the selected-device list for this page session? This will not remove operating-system pairings.')){
+        clickIf('clearList');say('Selected-device session list cleared.');
+      }else say('Cancelled. No list was cleared.');
+      return;
+    }
+    if(/(help|commands|kya kar|what can you do|madad)/.test(q)){
+      say('I can open Bluetooth discovery, check the browser network status, open screen sharing, open the website-link section, clear the session list after confirmation, and report session-visible data. Try asking what data has been collected.');return;
+    }
+    say('I do not have a connected general-purpose AI model yet, so I cannot understand or perform arbitrary changes. Try “show Bluetooth”, “check Wi-Fi status”, “open screen sharing”, “what data have you collected?”, or “help”.');
+  };
+  send.addEventListener('click',()=>run(input.value));
+  input.addEventListener('keydown',e=>{if(e.key==='Enter')run(input.value);});
+  speak.addEventListener('click',()=>{
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){assistantStatus.textContent='Speech recognition is not supported in this browser. Type a command instead, or try a supported browser.';say('Voice input is not supported here. Please type your command.');return;}
+    try{
+      recognition=new SR();recognition.lang='hi-IN';recognition.interimResults=false;recognition.maxAlternatives=1;
+      assistantStatus.textContent='Listening… speak a command after the browser microphone prompt.';
+      recognition.onresult=e=>{const text=e.results&&e.results[0]&&e.results[0][0]?e.results[0][0].transcript:'';assistantStatus.textContent='Voice command received.';if(text)run(text);};
+      recognition.onerror=e=>{assistantStatus.textContent='Voice input error: '+(e.error||'unknown')+'. Check microphone permission or type your command.';};
+      recognition.onend=()=>{if(assistantStatus.textContent==='Listening… speak a command after the browser microphone prompt.')assistantStatus.textContent='Voice input ended.';};
+      recognition.start();
+    }catch(e){assistantStatus.textContent='Could not start microphone. Check HTTPS and browser permissions.';}
+  });
+  stopVoice.addEventListener('click',()=>{
+    try{if(recognition)recognition.stop();}catch(e){}
+    if('speechSynthesis' in window)window.speechSynthesis.cancel();
+    assistantStatus.textContent='Voice input/playback stopped.';
+  });
+})();
+
 </script>
 
 
@@ -253,7 +379,7 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
  if(shareBtn)shareBtn.addEventListener('click',async()=>{
    const url=location.href;
    try{
-     if(navigator.share){await navigator.share({title:'Shivam Cyber Guard — Device Link',text:'Open this link on your own device. Approve screen sharing only if you want to share your screen.',url});panelStatus.textContent='Share dialog opened.';}
+     if(navigator.share){await navigator.share({title:'BAASHA — Device Link',text:'Open this link on your own device. Approve screen sharing only if you want to share your screen.',url});panelStatus.textContent='Share dialog opened.';}
      else if(navigator.clipboard&&location.protocol!=='file:'){await navigator.clipboard.writeText(url);panelStatus.textContent='Website link copied. Send it to the phone owner.';}
      else{panelStatus.textContent='Copy this website address from the browser bar and open it on the phone.';}
    }catch(e){panelStatus.textContent='Sharing cancelled. You can copy the website address from the browser bar.';}
