@@ -1,18 +1,18 @@
-# SHIVAM CYBER GUARD — Bluetooth Name Picker
+# Shivam Cyber Guard — Bluetooth Device Picker
 
-A browser-only HTML page that lets the user open the browser's Bluetooth device picker and see the name of a device they explicitly select.
+A browser-only page with a native Bluetooth device picker, selected-device display, an optional Bluetooth GATT connection request, and a button to share the website link with the device owner.
 
-## Use it
-1. Open the site over HTTPS (GitHub Pages is suitable) in a supported Chromium browser such as Chrome or Edge.
-2. Turn on Bluetooth.
-3. Click **Choose Bluetooth device** and select a device in the browser's own picker.
-4. The page displays the name if the device exposes one. If supported, choose **Connect to selected device** to request a Bluetooth GATT connection.
+## Use
+1. Publish the page on GitHub Pages or another HTTPS host.
+2. Open it in a supported browser/operating system with Bluetooth enabled.
+3. Choose **Choose Bluetooth device** and select a device in the browser's picker.
+4. If available, choose **Connect to selected device** to request a GATT connection.
+5. Use **Share website link** or **Copy website link** to send the site URL to the other device owner. That person must open the page on their own device.
 
-## Important limitations
-- This does not silently scan every nearby phone or produce a complete list of all nearby devices.
-- The browser's native picker controls which devices are shown and requires the user to select one.
-- Device names may be missing; a displayed name does not prove the exact phone model.
-- Web Bluetooth requires a supported browser and secure context (HTTPS or localhost). Support varies by operating system; iOS generally does not support Web Bluetooth.
-- The page does not access messages, photos, contacts, or other private phone data, and does not send device details to a server.
-
-Use only with devices you own or have permission to connect to.
+## Limitations and privacy
+- The web Bluetooth picker does not enumerate every nearby phone. A device name is only shown if exposed to the browser.
+- The site cannot guarantee or enforce a 10-metre radius; real Bluetooth range varies by hardware and environment.
+- Bluetooth pairing/connection does not provide screen, messages, photos, contacts, files, or full phone access.
+- Remote screen sharing/device management requires a separate supported application or service installed/started with the target owner's explicit consent and operating-system permissions.
+- Web Bluetooth support depends on browser and operating system and generally requires HTTPS or localhost. iOS generally does not support Web Bluetooth.
+- The page does not upload or collect selected device details. Use only with devices you own or have permission to connect to.
