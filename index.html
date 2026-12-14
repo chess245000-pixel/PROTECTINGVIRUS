@@ -51,9 +51,50 @@ a{color:#f1c56e}
 input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
 @media(max-width:600px){body{padding:9px}.card{padding:14px}header{padding-top:30px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+
+/* Cinematic opening intro — visual-only simulation */
+#bootIntro{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;background:#030303;color:#f7eee8;padding:22px;transition:opacity .8s ease,visibility .8s ease}
+#bootIntro.boot-out{opacity:0;visibility:hidden;pointer-events:none}
+#bootIntro:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 3px,#ed1c2410 4px 5px),radial-gradient(ellipse at center,#400608 0%,#100303 43%,#020202 78%)}
+.boot-grid{position:absolute;inset:0;opacity:.24;background-image:linear-gradient(#ed1c2422 1px,transparent 1px),linear-gradient(90deg,#ed1c2422 1px,transparent 1px);background-size:38px 38px;mask-image:radial-gradient(ellipse,#000,transparent 75%)}
+.boot-panel{position:relative;width:min(850px,100%);text-align:center;border:1px solid #8b1b1b;padding:clamp(24px,6vw,56px) 18px;background:#050505d9;box-shadow:0 0 80px #ed1c2422,inset 0 0 36px #ed1c2410}
+.boot-kicker{color:#e5bd6b;font:700 11px/1.5 monospace;letter-spacing:clamp(2px,1vw,5px)}
+.boot-title{font:clamp(36px,9vw,82px)/.98 Impact,"Arial Black",sans-serif;letter-spacing:clamp(2px,1vw,9px);margin:20px 0;color:#fff;text-shadow:3px 3px #9b080e,0 0 28px #ed1c2477;animation:bootflicker 2.4s infinite}
+@keyframes bootflicker{0%,94%,100%{opacity:1}95%{opacity:.75}97%{opacity:.92}}
+.boot-line{height:3px;max-width:540px;margin:20px auto;background:#2d1111;overflow:hidden}
+.boot-line span{display:block;height:100%;width:0;background:linear-gradient(90deg,#8c070b,#ed1c24,#f5d27a);box-shadow:0 0 15px #ed1c24;animation:bootload 3.8s ease-out forwards}
+@keyframes bootload{to{width:100%}}
+#bootLog{font:12px/1.9 ui-monospace,Consolas,monospace;color:#d6c5b5;text-align:left;max-width:540px;margin:18px auto;min-height:100px}
+#bootLog span{display:block;opacity:0;animation:bootlogshow .2s forwards}
+#bootLog span:nth-child(1){animation-delay:.25s}#bootLog span:nth-child(2){animation-delay:.8s}#bootLog span:nth-child(3){animation-delay:1.35s}#bootLog span:nth-child(4){animation-delay:1.9s}#bootLog span:nth-child(5){animation-delay:2.45s}
+@keyframes bootlogshow{to{opacity:1}}
+#bootEnter{margin-top:10px;background:linear-gradient(135deg,#ed1c24,#55070b);border:1px solid #f04a42;color:white;padding:13px 24px;font-weight:800;letter-spacing:2px;cursor:pointer}
+.boot-note{color:#b9aaa0;font:10px/1.5 monospace;letter-spacing:1px;margin-top:16px}
+@media(prefers-reduced-motion:reduce){#bootIntro *,#bootIntro *:before{animation:none!important;transition:none!important}#bootIntro .boot-line span{width:100%}}
+
 </style>
 </head>
 <body>
+
+<div id="bootIntro" role="dialog" aria-modal="true" aria-label="Cinematic cyber opening">
+  <div class="boot-grid" aria-hidden="true"></div>
+  <div class="boot-panel">
+    <div class="boot-kicker">SHIVAM CYBER GUARD // CINEMATIC STARTUP</div>
+    <div class="boot-title">SYSTEM<br><span style="color:#ed1c24">AWAKENING</span></div>
+    <div class="boot-kicker">INITIALIZING DEFENSE INTERFACE</div>
+    <div class="boot-line" aria-hidden="true"><span></span></div>
+    <div id="bootLog" aria-live="polite">
+      <span>&gt; Loading visual command interface...</span>
+      <span>&gt; Calibrating radar display...</span>
+      <span>&gt; Checking browser permissions: user-controlled</span>
+      <span>&gt; Secure session controls ready</span>
+      <span style="color:#f1c56e">&gt; SYSTEM READY — NO DEVICE ACCESS WITHOUT CONSENT</span>
+    </div>
+    <button id="bootEnter" type="button">ENTER SYSTEM ▶</button>
+    <div class="boot-note">CINEMATIC ANIMATION ONLY · NO SCANNING OR ACCESS OCCURS DURING INTRO</div>
+  </div>
+</div>
+
 <main>
 <header>
 <span class="pill">◉ CYBER DEFENSE SYSTEM · USER-CONTROLLED</span>
@@ -117,6 +158,19 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
 </section>
 <footer>SHIVAM CYBER GUARD // BAASHA-INSPIRED UI // AUTHORIZED ACCESS ONLY</footer>
 </main>
+
+<script>
+(function(){
+  const intro=document.getElementById('bootIntro');
+  const enter=document.getElementById('bootEnter');
+  if(!intro||!enter)return;
+  function closeIntro(){intro.classList.add('boot-out');window.setTimeout(()=>intro.remove(),900);}
+  enter.addEventListener('click',closeIntro);
+  window.setTimeout(closeIntro,6500);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!intro.classList.contains('boot-out'))closeIntro();});
+})();
+</script>
+
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const chooseBtn=document.getElementById('choose');
