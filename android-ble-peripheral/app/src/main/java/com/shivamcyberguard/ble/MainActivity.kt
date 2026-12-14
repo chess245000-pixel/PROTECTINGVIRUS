@@ -27,6 +27,7 @@ class MainActivity : Activity() {
     companion object {
         private val SERVICE_UUID: UUID = UUID.fromString("7c2e0001-8f2a-4c6d-a3b1-5e7d9a0c1000")
         private val STATUS_UUID: UUID = UUID.fromString("7c2e0002-8f2a-4c6d-a3b1-5e7d9a0c1000")
+        private val PHONE_INFO_UUID: UUID = UUID.fromString("7c2e0003-8f2a-4c6d-a3b1-5e7d9a0c1000")
         private const val PERMISSION_REQUEST = 45
     }
 
@@ -136,6 +137,14 @@ class MainActivity : Activity() {
                 BluetoothGattCharacteristic.PERMISSION_READ
             )
         )
+        // Public make/model metadata only; no private phone data is exposed.
+        service.addCharacteristic(
+            BluetoothGattCharacteristic(
+                PHONE_INFO_UUID,
+                BluetoothGattCharacteristic.PROPERTY_READ,
+                BluetoothGattCharacteristic.PERMISSION_READ
+            )
+        )
 
         val settings = AdvertiseSettings.Builder()
             .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
@@ -158,7 +167,7 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     startButton.isEnabled = false
                     stopButton.isEnabled = true
-                    updateStatus("ADVERTISING: SCG Phone Peripheral. On another device, open the website and tap Find SCG Phone (BLE). Only the public readiness status is exposed.")
+                    updateStatus("ADVERTISING: SCG Phone Peripheral (${Build.MANUFACTURER} ${Build.MODEL}). On another device, open the website and tap Find SCG Phone (BLE). Public make/model and readiness status only.")
                 }
             }
 
@@ -242,11 +251,15 @@ class MainActivity : Activity() {
                     offset: Int,
                     characteristic: BluetoothGattCharacteristic
                 ) {
-                    if (characteristic.uuid != STATUS_UUID) {
-                        gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_REQUEST_NOT_SUPPORTED, offset, null)
-                        return
+                    val textValue = when (characteristic.uuid) {
+                        STATUS_UUID -> "SCG BLE Peripheral Ready"
+                        PHONE_INFO_UUID -> "${Build.MANUFACTURER} ${Build.MODEL}".trim()
+                        else -> {
+                            gattServer?.sendResponse(device, requestId, BluetoothGatt.GATT_REQUEST_NOT_SUPPORTED, offset, null)
+                            return
+                        }
                     }
-                    val value = "SCG BLE Peripheral Ready".toByteArray(StandardCharsets.UTF_8)
+                    val value = textValue.toByteArray(StandardCharsets.UTF_8)
                     val response = if (offset in 0..value.size) value.copyOfRange(offset, value.size) else null
                     val result = if (response == null) BluetoothGatt.GATT_INVALID_OFFSET else BluetoothGatt.GATT_SUCCESS
                     gattServer?.sendResponse(device, requestId, result, offset, response)
