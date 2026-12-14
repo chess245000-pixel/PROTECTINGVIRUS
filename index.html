@@ -130,6 +130,7 @@ input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
 <section class="card">
 <h2>01 // ADVANCED DEVICE RADAR — BLUETOOTH DISCOVERY</h2>
 <p class="notice"><b>IMPORTANT DEVICE LIMITATION:</b> Web Bluetooth in Chrome/Edge communicates with compatible Bluetooth Low Energy (BLE) GATT peripherals; it is not a general Bluetooth scanner and does not list Windows/Android system-paired devices. A normal Android phone usually acts as a Bluetooth central for accessories, not as a BLE GATT peripheral, so it may not appear here even when Bluetooth is ON or the phone is visible in Android/Windows Bluetooth settings. No website code can force a phone to advertise a compatible GATT service. Screen sharing is a separate feature and always requires the phone owner to approve it.</p>
+<div class="status" role="status" aria-live="polite"><b>ANDROID PHONE BLE PERIPHERAL:</b> To make your phone appear in this website's BLE picker, install and open the companion Android app, then tap “Start BLE Peripheral” and approve Bluetooth permissions. Keep the app open while connecting. This advertises a small, read-only SCG status service; it does not share screen video. <a href="https://github.com/chess245000-pixel/PROTECTINGVIRUS/tree/main/android-ble-peripheral" target="_blank" rel="noopener">Open Android companion app source and build steps</a>.</div>
 <div class="connect-steps">
   <div class="connect-step"><b>SCAN / SELECT</b><span>Open the OS picker and choose a device you own or are authorized to connect to.</span></div>
   <div class="connect-step"><b>PAIR / CONNECT</b><span>Connect only to Bluetooth GATT services the device exposes and the browser permits.</span></div>
@@ -376,7 +377,7 @@ chooseBtn.addEventListener('click',async()=>{
     status('Opening the browser picker. Select only a device you own or have permission to connect to.');
     const device=await navigator.bluetooth.requestDevice({
       acceptAllDevices:true,
-      optionalServices:['battery_service','device_information']
+      optionalServices:['battery_service','device_information','7c2e0001-8f2a-4c6d-a3b1-5e7d9a0c1000']
     });
     if(currentDevice)currentDevice.removeEventListener('gattserverdisconnected',onDisconnected);
     currentDevice=device;
