@@ -770,23 +770,26 @@ startScreenShareBtn.addEventListener('click',async()=>{
   if(!window.isSecureContext){
     setShareStatus('Screen sharing requires HTTPS or localhost. Open the published GitHub Pages HTTPS address.');return;
   }
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){
-    setShareStatus('UNSUPPORTED ON THIS DEVICE/BROWSER: it does not provide the screen-sharing API. Many Android mobile browsers cannot share the entire phone screen from a webpage. Bluetooth cannot replace this. Use a trusted screen-sharing app with the phone owner’s approval.');return;
+  if(!navigator.mediaDevices||typeof navigator.mediaDevices.getDisplayMedia!=='function'){
+    setShareStatus('PHONE BROWSER NOT SUPPORTED: this browser does not expose screen capture to websites. Update Chrome, open this page directly in the browser (not inside WhatsApp/Instagram), and retry. If the API is still unavailable, this phone/browser cannot share its full screen from this webpage; use a trusted screen-sharing app with the phone owner’s approval. Bluetooth cannot replace screen capture.');return;
   }
-  if(typeof Peer==='undefined'){setShareStatus('Screen-sharing connection library failed to load. Check your internet connection and reload.');return;}
+  if(typeof Peer==='undefined'){setShareStatus('Screen-sharing library failed to load. Check internet access or content blockers, then reload the page.');return;}
   startScreenShareBtn.disabled=true;
   try{
-    screenStream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
-    setShareStatus('Permission approved. Creating a temporary share code…');
-    screenPeer=new Peer(undefined,{debug:2,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}});
-    let peerOpened=false;
+    screenStream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:12,max:20}},audio:false});
+    if(!screenStream||!screenStream.getVideoTracks().length){stopLocalShare();setShareStatus('The browser did not provide a screen video track. Approve screen capture and try again.');return;}
+    setShareStatus('Screen permission approved. Connecting to the temporary signaling service… Keep this page open and keep both devices online.');
+    screenPeer=new Peer(undefined,{debug:1,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}});
+    let peerOpened=false, shareStopped=false;
     const peerOpenTimer=setTimeout(()=>{
-      if(!peerOpened){
-        setShareStatus('Screen capture was approved, but the signaling server did not issue a code in 15 seconds. Check internet access/ad-blockers, reload, and retry. No code was created.');
+      if(!peerOpened&&!shareStopped){
+        shareStopped=true;
+        setShareStatus('Screen capture started, but no share code arrived within 15 seconds. Check internet access, content blockers, and whether PeerJS is reachable. Restart sharing to try again.');
         stopLocalShare();
       }
-    },15000);
+    },20000);
     screenPeer.on('open',id=>{
+      if(shareStopped||!screenStream){try{screenPeer.destroy();}catch(e){}return;}
       peerOpened=true;clearTimeout(peerOpenTimer);activeShareCode=id;
       setShareStatus('SCREEN SHARE ACTIVE. Temporary code: '+id+'. On the laptop, enter this code in View shared screen. The code is not sent automatically; use Copy screen-share code or share it privately. Keep this page open.');
       copyShareCodeBtn.disabled=false;
@@ -812,7 +815,9 @@ startScreenShareBtn.addEventListener('click',async()=>{
     },{once:true});
   }catch(err){
     stopLocalShare();
-    setShareStatus(err&&err.name==='NotAllowedError'?'Screen sharing was cancelled or permission was denied.':'Could not start screen sharing: '+(err&&err.message?err.message:err));
+    const name=err&&err.name?err.name:'Error';
+    const detail=err&&err.message?err.message:'No additional browser details';
+    setShareStatus(name==='NotAllowedError'?'Screen sharing was cancelled or the system permission was denied. Tap Share again and approve the Android/browser screen-capture prompt.':name==='NotFoundError'?'No screen or window was available to share on this device.':name==='AbortError'?'The screen-share picker was closed before sharing started.':('Could not start screen sharing ['+name+']: '+detail+'. Try opening this page in the full Chrome browser and reload.'));
   }
 });
 stopScreenShareBtn.addEventListener('click',()=>{
