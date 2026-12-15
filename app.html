@@ -132,6 +132,15 @@ body:before{background:repeating-linear-gradient(0deg,transparent 0 4px,#35dbe00
 body:after{background:linear-gradient(90deg,transparent,#19dce4,#d0ffff,#19dce4,transparent)!important;box-shadow:0 0 18px #00d9d188!important}
 h1,h2,h3{color:#a9faff}
 
+
+/* Teal cyber-eye added to the existing startup screen */
+.boot-eye{width:clamp(110px,22vw,180px);aspect-ratio:1;border:1px solid #55fff0;border-radius:50%;margin:18px auto 22px;position:relative;display:grid;place-items:center;box-shadow:0 0 28px #00e8df55,inset 0 0 25px #00e8df22;animation:bootEyePulse 2.4s ease-in-out infinite}
+.boot-eye:before,.boot-eye:after{content:"";position:absolute;inset:8%;border:1px dashed #4cf5e7;border-radius:50%;animation:bootEyeSpin 12s linear infinite}
+.boot-eye:after{inset:20%;border-style:solid;border-color:#a1fff4aa;animation:bootEyeReverse 9s linear infinite}
+.boot-eye-core{width:36%;aspect-ratio:1;border:2px solid #adfff7;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#cffffa 0 8%,#1ae2d8 15%,#07535a 55%,#02090b 78%);box-shadow:0 0 18px #39fff0,0 0 48px #00cfc788;position:relative}
+.boot-eye-core:after{content:"";width:24%;aspect-ratio:1;border-radius:50%;background:#eaffff;box-shadow:0 0 14px #fff}
+@keyframes bootEyeSpin{to{transform:rotate(360deg)}}@keyframes bootEyeReverse{to{transform:rotate(-360deg)}}@keyframes bootEyePulse{0%,100%{filter:brightness(.85);transform:scale(.97)}50%{filter:brightness(1.4);transform:scale(1.03)}}
+
 </style>
 </head>
 <body>
@@ -146,9 +155,9 @@ h1,h2,h3{color:#a9faff}
 
 <div id="bootIntro" role="dialog" aria-modal="true" aria-label="Cinematic cyber opening">
   <div class="boot-grid" aria-hidden="true"></div>
-  <div class="boot-panel">
+  <div class="boot-panel">\n    <div class="boot-eye" aria-hidden="true"><div class="boot-eye-core"></div></div>
     <div class="boot-kicker">BAASHA // CINEMATIC STARTUP</div>
-    <div class="boot-title">SYSTEM<br><span style="color:#ed1c24">AWAKENING</span></div>
+    <div class="boot-title">SYSTEM<br><span style="color:#5afff0">AWAKENING</span></div>
     <div class="boot-kicker">INITIALIZING DEFENSE INTERFACE</div>
     <div class="boot-line" aria-hidden="true"><span></span></div>
     <div id="bootLog" aria-live="polite">
