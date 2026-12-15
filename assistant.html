@@ -1,0 +1,887 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BAASHA // AI Assistant</title>
+<style>
+.hub-home{position:fixed;top:12px;left:12px;z-index:120;border:1px solid #d8ad58;background:#140707eF;color:#ffe5a1;padding:9px 12px;text-decoration:none;font-size:11px;font-weight:800;letter-spacing:1px;box-shadow:0 0 15px #ed1c2433}.hub-home:hover{border-color:#fff0b0;background:#4b0b0b}@media(max-width:520px){.hub-home{top:8px;left:8px;padding:7px 9px;font-size:9px}}
+:root{color-scheme:dark;--bg:#050505;--panel:#100d0b;--line:#5d1a16;--red:#ed1c24;--gold:#d8ad58;--muted:#c4b9b0;--amber:#ffd36a;--green:#ff3b32}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;padding:18px;background:radial-gradient(ellipse at 50% 0%,#4b0b0b 0%,#170707 28%,#050505 68%);color:#f7eee8;font:15px/1.65 Arial,Helvetica,sans-serif;min-height:100vh;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(0deg,transparent 0 5px,rgba(255,30,20,.035) 6px 7px);opacity:.7}
+body:after{content:"";position:fixed;left:-20%;right:-20%;top:0;height:3px;pointer-events:none;z-index:5;background:linear-gradient(90deg,transparent,#ed1c24,#ffd36a,transparent);box-shadow:0 0 18px #ed1c2488;animation:topscan 5s linear infinite}
+@keyframes topscan{0%{transform:translateY(0)}100%{transform:translateY(100vh)}}
+main{position:relative;z-index:1;max-width:1080px;margin:auto}
+header{text-align:center;padding:clamp(32px,7vw,76px) 10px 35px;border:1px solid #4b1714;border-top:4px solid var(--red);margin:0 0 24px;background:linear-gradient(180deg,rgba(30,4,4,.88),rgba(5,5,5,.68));box-shadow:0 18px 70px #000b,inset 0 0 55px #8d09091a;position:relative;overflow:hidden}
+header:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 0 38%,#ed1c2410 50%,transparent 62%),radial-gradient(ellipse at 50% 0%,#ed1c2430,transparent 65%)}
+header>*{position:relative}
+h1{font-family:Impact,"Arial Black",sans-serif;color:#fff;letter-spacing:clamp(3px,1.2vw,11px);font-size:clamp(36px,8vw,76px);line-height:.98;margin:22px 0 16px;text-transform:uppercase;text-shadow:3px 3px 0 #8d0b0b,0 0 12px #ed1c2477,0 0 34px #ed1c2433;animation:titlepulse 3.5s ease-in-out infinite}
+@keyframes titlepulse{0%,100%{text-shadow:3px 3px 0 #8d0b0b,0 0 12px #ed1c2477,0 0 34px #ed1c2433}50%{text-shadow:3px 3px 0 #8d0b0b,0 0 20px #ed1c24cc,0 0 48px #ed1c2455}}
+h2{color:var(--gold);text-transform:uppercase;letter-spacing:2px;font-size:18px;border-bottom:1px solid #54201b;padding-bottom:10px}
+h3{color:#ff6a5f;font-size:15px;text-transform:uppercase;letter-spacing:1px}
+header p{color:#f1c56e;font-weight:800;letter-spacing:clamp(1px,.5vw,4px);text-transform:uppercase}
+header small{color:#c7b5a4;letter-spacing:2px;text-transform:uppercase}
+.card{background:linear-gradient(145deg,rgba(20,14,12,.98),rgba(7,7,7,.98));border:1px solid var(--line);border-radius:2px;padding:20px;margin:17px 0;box-shadow:0 12px 35px #0009;position:relative}
+.card:before{content:"";position:absolute;top:-1px;left:18px;width:90px;height:3px;background:linear-gradient(90deg,var(--red),var(--gold));box-shadow:0 0 14px #ed1c2488}
+button{background:linear-gradient(135deg,#b70f17,#4b080a);color:#fff;border:1px solid #e33b32;border-radius:2px;padding:12px 16px;font:800 12px/1.4 Arial,Helvetica,sans-serif;letter-spacing:1px;text-transform:uppercase;cursor:pointer;margin:4px 4px 4px 0;transition:transform .15s,background .15s,box-shadow .15s}
+button:hover{background:linear-gradient(135deg,#ed1c24,#7c0b0f);box-shadow:0 0 20px #ed1c2466;transform:translateY(-2px)}
+button.secondary{background:#17110e;border-color:#70522a;color:#f5d58e}
+button:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.muted,small{color:var(--muted)}
+.pill{display:inline-block;border:1px solid #b38b42;color:#ffe2a0;border-radius:2px;padding:7px 12px;font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase;background:#1b1009}
+.notice{background:#21150c;border-left:3px solid var(--gold);padding:12px;border-radius:2px;color:#ffe2a0}
+.status{padding:12px;background:#080707;border:1px solid #3a1a16;border-left:3px solid var(--red);margin:12px 0;overflow-wrap:anywhere;color:#f6d9d0}
+.device{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:2px;padding:12px;margin:9px 0;background:#0b0908}
+.icon{font-size:25px}
+.radar{position:relative;width:min(280px,80vw);aspect-ratio:1;margin:18px auto;border-radius:50%;border:1px solid #a72b25;background:repeating-radial-gradient(circle,transparent 0 24px,rgba(237,28,36,.28) 25px 26px),linear-gradient(135deg,#260606,#070606);overflow:hidden;box-shadow:0 0 35px #ed1c2422,inset 0 0 30px #ed1c241a}
+.radar:before{content:"";position:absolute;inset:0;background:conic-gradient(from 0deg,transparent 0deg,rgba(237,28,36,.45) 35deg,transparent 75deg);border-radius:50%;animation:sweep 3s linear infinite}
+.radar:after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;border-radius:50%;background:var(--gold);transform:translate(-50%,-50%);box-shadow:0 0 16px var(--red)}
+@keyframes sweep{to{transform:rotate(360deg)}}
+.radar-note{text-align:center;color:var(--muted)}
+.radar-blip{position:absolute;z-index:2;width:10px;height:10px;border-radius:50%;background:#ff4a3e;border:2px solid #ffe2a0;box-shadow:0 0 14px #ed1c24;transform:translate(-50%,-50%)}
+.radar-blip:after{content:"";position:absolute;inset:-6px;border:1px solid #ff6a5f;border-radius:50%;animation:blip 2s ease-out infinite}
+@keyframes blip{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.8);opacity:0}}
+.radar-count{font-weight:800;color:#f1c56e}
+.info{flex:1;min-width:0}
+.info strong,.info small{display:block;overflow-wrap:anywhere}
+ul{padding-left:22px}li{padding:3px 0}
+footer{text-align:center;color:#b7a58d;font-size:11px;letter-spacing:2px;padding:22px;border-top:1px solid var(--line);margin-top:24px}
+a{color:#f1c56e}
+input:focus,button:focus{outline:2px solid var(--gold);outline-offset:2px}
+@media(max-width:600px){body{padding:9px}.card{padding:14px}header{padding-top:30px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+
+/* Cinematic opening intro — visual-only simulation */
+#bootIntro{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;overflow:hidden;background:#030303;color:#f7eee8;padding:22px;transition:opacity .8s ease,visibility .8s ease}
+#bootIntro.boot-out{opacity:0;visibility:hidden;pointer-events:none}
+#bootIntro:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 3px,#ed1c2410 4px 5px),radial-gradient(ellipse at center,#400608 0%,#100303 43%,#020202 78%)}
+.boot-grid{position:absolute;inset:0;opacity:.24;background-image:linear-gradient(#ed1c2422 1px,transparent 1px),linear-gradient(90deg,#ed1c2422 1px,transparent 1px);background-size:38px 38px;mask-image:radial-gradient(ellipse,#000,transparent 75%)}
+.boot-panel{position:relative;width:min(850px,100%);text-align:center;border:1px solid #8b1b1b;padding:clamp(24px,6vw,56px) 18px;background:#050505d9;box-shadow:0 0 80px #ed1c2422,inset 0 0 36px #ed1c2410}
+.boot-kicker{color:#e5bd6b;font:700 11px/1.5 monospace;letter-spacing:clamp(2px,1vw,5px)}
+.boot-title{font:clamp(36px,9vw,82px)/.98 Impact,"Arial Black",sans-serif;letter-spacing:clamp(2px,1vw,9px);margin:20px 0;color:#fff;text-shadow:3px 3px #9b080e,0 0 28px #ed1c2477;animation:bootflicker 2.4s infinite}
+@keyframes bootflicker{0%,94%,100%{opacity:1}95%{opacity:.75}97%{opacity:.92}}
+.boot-line{height:3px;max-width:540px;margin:20px auto;background:#2d1111;overflow:hidden}
+.boot-line span{display:block;height:100%;width:0;background:linear-gradient(90deg,#8c070b,#ed1c24,#f5d27a);box-shadow:0 0 15px #ed1c24;animation:bootload 3.8s ease-out forwards}
+@keyframes bootload{to{width:100%}}
+#bootLog{font:12px/1.9 ui-monospace,Consolas,monospace;color:#d6c5b5;text-align:left;max-width:540px;margin:18px auto;min-height:100px}
+#bootLog span{display:block;opacity:0;animation:bootlogshow .2s forwards}
+#bootLog span:nth-child(1){animation-delay:.25s}#bootLog span:nth-child(2){animation-delay:.8s}#bootLog span:nth-child(3){animation-delay:1.35s}#bootLog span:nth-child(4){animation-delay:1.9s}#bootLog span:nth-child(5){animation-delay:2.45s}
+@keyframes bootlogshow{to{opacity:1}}
+#bootEnter{margin-top:10px;background:linear-gradient(135deg,#ed1c24,#55070b);border:1px solid #f04a42;color:white;padding:13px 24px;font-weight:800;letter-spacing:2px;cursor:pointer}
+.boot-note{color:#b9aaa0;font:10px/1.5 monospace;letter-spacing:1px;margin-top:16px}
+@media(prefers-reduced-motion:reduce){#bootIntro *,#bootIntro *:before{animation:none!important;transition:none!important}#bootIntro .boot-line span{width:100%}}
+
+
+.connect-hero{border:1px solid #9a2525;background:linear-gradient(135deg,#180607,#090808 65%,#21140a);padding:22px;margin:18px 0;box-shadow:inset 0 0 32px #ed1c2410,0 10px 30px #0008}
+.connect-hero h2{font-size:clamp(20px,4vw,28px);color:#fff;border-bottom:1px solid #7d2723;text-shadow:0 0 16px #ed1c2477}
+.connect-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:16px 0}
+.connect-step{border:1px solid #48201c;background:#080707;padding:14px}
+.connect-step b{display:block;color:#f1c56e;margin-bottom:6px}
+.connect-action{background:linear-gradient(135deg,#ed1c24,#63080c);border:1px solid #ff6a5f;color:white;padding:13px 18px;font-weight:800;letter-spacing:1px;cursor:pointer}
+
+
+/* BAASHA voice and command assistant */
+#baashaAssistant{border:1px solid #b78a3b;background:linear-gradient(145deg,#171006,#080707);padding:20px;margin:18px 0;box-shadow:0 0 30px #ed1c2415}
+#baashaAssistant h2{color:#f4d28a}
+.baasha-chat{background:#050505;border:1px solid #4c261a;min-height:110px;max-height:260px;overflow:auto;padding:12px;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.baasha-row{display:flex;gap:8px;flex-wrap:wrap}
+.baasha-row input{flex:1;min-width:180px;background:#090807;color:#fff;border:1px solid #75442b;padding:12px}
+.baasha-tag{font-size:12px;color:#d8bd83}
+
+
+/* BAASHA cinematic interface inspired by the supplied teal circuit intro */
+body.baasha-circuit{background:radial-gradient(ellipse at 72% 48%,#073a40 0%,#031719 38%,#020708 78%);color:#d8fbff}
+body.baasha-circuit:before{background:repeating-linear-gradient(0deg,transparent 0 5px,rgba(38,244,230,.035) 6px 7px),linear-gradient(125deg,transparent 35%,rgba(10,197,205,.12) 48%,transparent 59%);opacity:.9}
+body.baasha-circuit:after{background:linear-gradient(90deg,transparent,#00f0d0,#6ef9ff,transparent);box-shadow:0 0 18px #00d9d188}
+body.baasha-circuit .panel,body.baasha-circuit section,body.baasha-circuit .card,body.baasha-circuit .feature-card{border-color:#14616a!important;box-shadow:0 0 24px #00d9d015,inset 0 0 18px #00aeb10a}
+body.baasha-circuit h1,body.baasha-circuit h2,body.baasha-circuit h3{color:#a9fbff}
+#baashaCinematicOpen{display:inline-block;margin:16px 6px 0;padding:12px 18px;border:1px solid #25e7e0;background:linear-gradient(110deg,#042c31,#071316);color:#caffff;font-weight:800;letter-spacing:1.5px;cursor:pointer;box-shadow:0 0 20px #00d9d933;text-transform:uppercase;text-decoration:none}
+#baashaCinematicOpen:hover{box-shadow:0 0 30px #00e8df88;transform:translateY(-1px)}
+#baashaCinematic{position:fixed;inset:0;z-index:100000;background:#02090b;color:#d5fbff;overflow:hidden;display:none;isolation:isolate;font-family:Arial,Helvetica,sans-serif}
+#baashaCinematic.open{display:block}
+#baashaCinematic .cine-bg{position:absolute;inset:-20%;background:radial-gradient(ellipse at 75% 40%,#0a5258aa,transparent 45%),radial-gradient(ellipse at 25% 85%,#08727a55,transparent 40%),linear-gradient(135deg,#010506,#041619 50%,#010506);animation:cineDrift 13s ease-in-out infinite alternate}
+#baashaCinematic .cine-hex{position:absolute;inset:-10%;opacity:.24;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='100' viewBox='0 0 88 100'%3E%3Cpath d='M22 1L43 13V37L22 49L1 37V13Z M66 51L87 63V87L66 99L45 87V63Z' fill='none' stroke='%2347dce2' stroke-width='1'/%3E%3C/svg%3E");background-size:88px 100px;mask-image:radial-gradient(ellipse at 55% 55%,#000 0%,transparent 78%);animation:cineHex 32s linear infinite}
+#baashaCinematic .cine-beam{position:absolute;width:45vw;height:140vh;top:-20vh;left:40%;transform:rotate(25deg);background:linear-gradient(90deg,transparent,#1be5e122,#b3ffff25,transparent);filter:blur(14px);animation:cineBeam 8s ease-in-out infinite alternate}
+#baashaCinematic .cine-circuit{position:absolute;inset:0;opacity:.38;background:repeating-linear-gradient(0deg,transparent 0 54px,#2de3e01c 55px 56px),repeating-linear-gradient(90deg,transparent 0 84px,#2de3e014 85px 86px);mask-image:linear-gradient(90deg,#000,transparent 80%)}
+#baashaCinematic .cine-scan{position:absolute;left:0;right:0;height:2px;top:-3px;background:linear-gradient(90deg,transparent,#38f5ed,#c8ffff,transparent);box-shadow:0 0 24px #18f2e7;animation:cineScan 6s linear infinite}
+#baashaCinematic .cine-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+#baashaCinematic .cine-content{max-width:900px;position:relative}
+#baashaCinematic .cine-eyebrow{font-size:clamp(10px,1.4vw,14px);letter-spacing:.42em;color:#4cece5;text-transform:uppercase}
+#baashaCinematic .cine-title{font-size:clamp(54px,13vw,150px);font-weight:900;letter-spacing:.08em;line-height:1;margin:20px 0;color:#d8ffff;text-shadow:0 0 10px #00e8de,0 0 36px #00c9d888;animation:cineFlicker 5s infinite}
+#baashaCinematic .cine-sub{letter-spacing:.2em;font-size:clamp(10px,1.5vw,16px);color:#9ed9dc}
+#baashaCinematic .cine-line{height:1px;max-width:460px;margin:28px auto;background:linear-gradient(90deg,transparent,#3ce9e2,transparent);box-shadow:0 0 14px #21d9d4}
+#baashaCinematic .cine-status{font-size:11px;letter-spacing:.2em;color:#54c7c8}
+#baashaCinematic .cine-orbit{position:absolute;width:min(72vw,700px);aspect-ratio:1;border:1px solid #2be4dd35;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 70px #00e2df0b,inset 0 0 70px #00e2df0b;animation:cineOrbit 25s linear infinite}
+#baashaCinematic .cine-orbit:before,#baashaCinematic .cine-orbit:after{content:"";position:absolute;inset:9%;border:1px dashed #36dcd733;border-radius:50%}
+#baashaCinematic .cine-orbit:after{inset:22%;border-style:solid;border-color:#36dcd722;transform:rotateX(65deg) rotate(30deg)}
+#baashaCinematic .cine-close{position:absolute;top:20px;right:20px;z-index:5;border:1px solid #4cece577;background:#031316dd;color:#caffff;padding:12px 16px;font-weight:700;letter-spacing:1px;cursor:pointer}
+#baashaCinematic .cine-corner{position:absolute;bottom:24px;left:24px;right:24px;display:flex;justify-content:space-between;gap:12px;color:#4ca7aa;font-size:10px;letter-spacing:.14em}
+@keyframes cineDrift{from{transform:translate3d(-2%,1%,0) scale(1)}to{transform:translate3d(2%,-2%,0) scale(1.08)}}
+@keyframes cineHex{to{background-position:176px 200px}}
+@keyframes cineBeam{from{transform:translateX(-30%) rotate(25deg);opacity:.25}to{transform:translateX(55%) rotate(25deg);opacity:.8}}
+@keyframes cineScan{to{transform:translateY(105vh)}}
+@keyframes cineFlicker{0%,96%,100%{opacity:1}97%{opacity:.78}98%{opacity:.96}}
+@keyframes cineOrbit{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#baashaCinematic *,body.baasha-circuit:before,body.baasha-circuit:after{animation:none!important;scroll-behavior:auto!important}}
+
+
+/* Teal HUD background replacing the previous red theme */
+body{background:radial-gradient(ellipse at 50% 48%,#06383c 0%,#031719 35%,#020707 76%)!important;color:#d9ffff!important}
+body:before{background:repeating-linear-gradient(0deg,transparent 0 4px,#35dbe00c 5px 6px),linear-gradient(90deg,transparent 20%,#00d9e622 50%,transparent 78%)!important;opacity:1!important}
+body:after{background:linear-gradient(90deg,transparent,#19dce4,#d0ffff,#19dce4,transparent)!important;box-shadow:0 0 18px #00d9d188!important}
+h1,h2,h3{color:#a9faff}
+
+
+/* Teal cyber-eye added to the existing startup screen */
+.boot-eye{width:clamp(110px,22vw,180px);aspect-ratio:1;border:1px solid #55fff0;border-radius:50%;margin:18px auto 22px;position:relative;display:grid;place-items:center;box-shadow:0 0 28px #00e8df55,inset 0 0 25px #00e8df22;animation:bootEyePulse 2.4s ease-in-out infinite}
+.boot-eye:before,.boot-eye:after{content:"";position:absolute;inset:8%;border:1px dashed #4cf5e7;border-radius:50%;animation:bootEyeSpin 12s linear infinite}
+.boot-eye:after{inset:20%;border-style:solid;border-color:#a1fff4aa;animation:bootEyeReverse 9s linear infinite}
+.boot-eye-core{width:36%;aspect-ratio:1;border:2px solid #adfff7;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#cffffa 0 8%,#1ae2d8 15%,#07535a 55%,#02090b 78%);box-shadow:0 0 18px #39fff0,0 0 48px #00cfc788;position:relative}
+.boot-eye-core:after{content:"";width:24%;aspect-ratio:1;border-radius:50%;background:#eaffff;box-shadow:0 0 14px #fff}
+@keyframes bootEyeSpin{to{transform:rotate(360deg)}}@keyframes bootEyeReverse{to{transform:rotate(-360deg)}}@keyframes bootEyePulse{0%,100%{filter:brightness(.85);transform:scale(.97)}50%{filter:brightness(1.4);transform:scale(1.03)}}
+
+
+/* Dedicated standalone feature page */
+.standalone-title{position:relative;z-index:125;max-width:1080px;margin:58px auto 8px;padding:0 18px;color:#e2bd69;font-size:12px;letter-spacing:2px;text-transform:uppercase}
+.standalone-title a{display:inline-block;margin-right:14px;color:#ffe4a0;text-decoration:none;border:1px solid #8b5f32;padding:7px 10px;background:#160808}
+.standalone-title span{color:#fff;font-weight:800}
+body.page-isolated main> *{display:none!important}
+body.page-isolated main> .page-target{display:block!important}
+body.page-isolated main{margin-top:8px}
+body.page-isolated main> .page-target.card,body.page-isolated main> .page-target.connect-hero{margin-top:12px}
+@media(max-width:520px){.standalone-title{margin:52px auto 6px;padding:0 9px;font-size:10px}}
+</style>
+</head>
+<body>
+<div class="standalone-title"><a href="./index.html">← MAIN HUB</a><span>BAASHA // AI / VOICE ASSISTANT</span></div>
+<a class="hub-home" href="./index.html">← MAIN HUB</a>
+
+<div id="baashaCinematic" aria-hidden="true" role="dialog" aria-modal="true" aria-label="BAASHA cinematic interface">
+  <div class="cine-bg" aria-hidden="true"></div><div class="cine-hex" aria-hidden="true"></div><div class="cine-beam" aria-hidden="true"></div><div class="cine-circuit" aria-hidden="true"></div><div class="cine-scan" aria-hidden="true"></div><div class="cine-orbit" aria-hidden="true"></div>
+  <button class="cine-close" id="baashaCinematicClose" type="button">✕ BACK TO BAASHA</button>
+  <div class="cine-center"><div class="cine-content"><div class="cine-eyebrow">NEXT GENERATION VISUAL SYSTEM</div><div class="cine-title">BAASHA</div><div class="cine-sub">CYBER • CIRCUITS • DIGITAL ATMOSPHERE</div><div class="cine-line"></div><div class="cine-status">VISUAL INTERFACE ACTIVE // NO DEVICE ACCESS IS PERFORMED HERE</div></div></div>
+  <div class="cine-corner"><span>BAASHA // VISUAL MODE</span><span>TEAL CIRCUIT SEQUENCE</span></div>
+</div>
+
+
+<div id="bootIntro" role="dialog" aria-modal="true" aria-label="Cinematic cyber opening">
+  <div class="boot-grid" aria-hidden="true"></div>
+  <div class="boot-panel">\n    <div class="boot-eye" aria-hidden="true"><div class="boot-eye-core"></div></div>
+    <div class="boot-kicker">BAASHA // CINEMATIC STARTUP</div>
+    <div class="boot-title">SYSTEM<br><span style="color:#5afff0">AWAKENING</span></div>
+    <div class="boot-kicker">INITIALIZING DEFENSE INTERFACE</div>
+    <div class="boot-line" aria-hidden="true"><span></span></div>
+    <div id="bootLog" aria-live="polite">
+      <span>&gt; Loading visual command interface...</span>
+      <span>&gt; Calibrating radar display...</span>
+      <span>&gt; Checking browser permissions: user-controlled</span>
+      <span>&gt; Secure session controls ready</span>
+      <span style="color:#f1c56e">&gt; SYSTEM READY — NO DEVICE ACCESS WITHOUT CONSENT</span>
+    </div>
+    <button id="bootEnter" type="button">ENTER SYSTEM ▶</button>
+    <div class="boot-note">CINEMATIC ANIMATION ONLY · NO SCANNING OR ACCESS OCCURS DURING INTRO</div>
+  </div>
+</div>
+
+<main>
+<header>
+<span class="pill">◉ CYBER DEFENSE SYSTEM · USER-CONTROLLED</span>
+<h1>BAASHA</h1>
+<p>BAASHA-INSPIRED • CINEMATIC RED & GOLD COMMAND MODE</p>
+<small>LIVE DEVICE TOOLS · EXPLICIT CONSENT · SECURE BY DESIGN</small>
+<div style="margin-top:18px;color:#ff7b86;font-size:11px;letter-spacing:2px">[ SYSTEM ONLINE ] — CINEMATIC VISUAL MODE · CONSENT REQUIRED</div>
+<a id="baashaCinematicOpen" href="./cinematic.html" target="_blank" rel="noopener noreferrer" aria-label="Open BAASHA cinematic animation in a separate page">▶ OPEN FULL-SCREEN CINEMATIC PAGE ↗</a>
+</header>
+
+<section class="card" id="baashaAssistant" aria-labelledby="baashaAssistantTitle">
+  <span class="pill">BAASHA AI // VOICE COMMAND</span>
+  <h2 id="baashaAssistantTitle">BAASHA ASSISTANT</h2>
+  <p>Talk or type in Hindi or English. With the secure AI backend connected, BAASHA can answer general questions and apply supported page changes. Voice features depend on browser support.</p>
+  <div class="baasha-chat" id="baashaChat" role="log" aria-live="polite">BAASHA: Ready. Configure the secure AI endpoint below for real AI chat, or try a local command.</div>
+  <div class="baasha-row">
+    <input id="baashaEndpoint" type="url" autocomplete="url" placeholder="Secure AI Worker URL (https://…)" aria-label="Secure BAASHA AI endpoint">
+    <button id="baashaSaveEndpoint" type="button" class="secondary">Save AI endpoint</button>
+  </div>
+  <div class="baasha-row">
+    <input id="baashaCommand" type="text" autocomplete="off" placeholder="Type a command in Hindi or English…" aria-label="Command for BAASHA assistant">
+    <button id="baashaSend" type="button">Send</button>
+    <button id="baashaSpeak" type="button" class="secondary">🎙 Speak</button>
+    <button id="baashaStopVoice" type="button" class="secondary">Stop voice</button>
+  </div>
+  <p class="baasha-tag" id="baashaAssistantStatus" role="status">Privacy: this starter assistant processes commands in this page. It does not secretly collect files, messages, passwords, contacts, or device contents.</p>
+  <div class="notice">Real AI setup: deploy the <code>baasha-ai-worker</code> folder as a Cloudflare Worker, add your provider key as the Worker secret <code>OPENAI_API_KEY</code>, then paste the Worker base URL above and save it. The key must never go in this public page. AI page actions are restricted to theme changes, opening supported sections, and adding plain-text notes; it does not edit or push source code.</div>
+</section>
+
+
+<section class="connect-hero" id="connectDevicePanel">
+  <span class="pill">SECURE DEVICE LINK</span>
+  <h2>CONNECT DEVICE // PAIR SESSION</h2>
+  <p>Connect your laptop to another device using an owner-approved screen-sharing session. Both devices need internet access and the owner must approve screen sharing on the phone.</p>
+  <div class="connect-steps">
+    <div class="connect-step"><b>01 / SHARE</b><span>Open this same website on the phone you want to share.</span></div>
+    <div class="connect-step"><b>02 / APPROVE</b><span>On the phone, tap “Share this device screen” and approve the system prompt if supported.</span></div>
+    <div class="connect-step"><b>03 / CONNECT</b><span>Enter the temporary share code shown on the phone into the laptop’s viewer below.</span></div>
+  </div>
+  <p class="notice">Bluetooth connects only to compatible Bluetooth services; it does not provide screen access. Some Android browsers cannot share the whole phone screen. If the phone does not support it, use a trusted screen-sharing app with the owner's permission.</p>
+  <button id="goToShareConnect" class="connect-action" type="button">GO TO DEVICE CONNECT / PAIR</button>
+  <button id="shareLinkFromConnect" class="secondary" type="button">SHARE WEBSITE LINK TO PHONE</button>
+  <div id="connectPanelStatus" class="status" role="status" aria-live="polite">Waiting to pair. No device is connected by this panel yet.</div>
+</section>
+
+<section class="card">
+<h2>01 // ADVANCED DEVICE RADAR — BLUETOOTH DISCOVERY</h2>
+<p class="notice"><b>IMPORTANT DEVICE LIMITATION:</b> Web Bluetooth in Chrome/Edge communicates with compatible Bluetooth Low Energy (BLE) GATT peripherals; it is not a general Bluetooth scanner and does not list Windows/Android system-paired devices. A normal Android phone usually acts as a Bluetooth central for accessories, not as a BLE GATT peripheral, so it may not appear here even when Bluetooth is ON or the phone is visible in Android/Windows Bluetooth settings. No website code can force a phone to advertise a compatible GATT service. Screen sharing is a separate feature and always requires the phone owner to approve it.</p>
+<div class="status" role="status" aria-live="polite"><b>APP-FREE PHONE LIMITATION:</b> This website does not require SCG Phone or another companion app. However, most phones do not expose a browser-accessible BLE GATT service for this page to connect to, so they may not appear in the picker. The browser can only show devices the operating system makes available and that expose compatible BLE services. Bluetooth discovery is not screen access; screen sharing is a separate owner-approved browser flow.</div>
+<div class="connect-steps">
+  <div class="connect-step"><b>SCAN / SELECT</b><span>Open the OS picker and choose a device you own or are authorized to connect to.</span></div>
+  <div class="connect-step"><b>PAIR / CONNECT</b><span>Connect only to Bluetooth GATT services the device exposes and the browser permits.</span></div>
+  <div class="connect-step"><b>VERIFY</b><span>Check the live connection state and permitted service information below.</span></div>
+</div>
+<div class="status" id="capabilityStatus" role="status" aria-live="polite">Checking browser capabilities…</div>
+<div id="radarVisual" class="radar" role="img" aria-label="Radar display showing devices selected by you"></div><p class="radar-note"><span id="radarCount" class="radar-count">0 selected devices</span><br>Green blips represent devices you selected in the browser picker. Their positions are visual only, not real direction or distance.</p>
+<p>Press the button to open the browser's BLE device chooser. It can show compatible BLE peripherals, not every nearby phone or the operating system's paired-device list. If your Android phone is missing, that is usually a platform/device-role limitation rather than a broken radar. To confirm the picker works, test with a known BLE GATT accessory. For a phone screen, use the separate owner-approved screen-sharing flow on a browser that supports screen capture, or a trusted screen-sharing app chosen by the phone owner.</p>
+<p class="notice"><b>Range note:</b> Bluetooth's practical range varies with the phone, accessories, walls, interference and radio conditions. This page cannot enforce or verify a 10-metre radius, and it cannot list every phone nearby. The browser's picker is the source of available devices.</p>
+<div class="status" id="distancePanel" role="status" aria-live="polite"><b>📏 DISTANCE METER:</b> Not available for this browser connection. Web Bluetooth does not expose the selected device's live signal strength (RSSI), so this page cannot calculate a real distance. Radar dots are visual markers only—not distance measurements.</div>
+<button id="choose">⌕ Scan / Select any BLE device</button>
+<button id="chooseScgPhone" class="secondary" type="button" title="Open the browser Bluetooth picker for compatible devices">Find compatible BLE device</button>
+<button id="restoreBluetooth" class="secondary">↻ Restore previously allowed devices</button>
+<button id="refreshStatus" class="secondary">Refresh diagnostics</button>
+<button id="clearList" class="secondary">Clear session list</button>
+<h3>Devices you selected in this session</h3><div id="radarList"><p class="muted">No devices selected yet.</p></div>
+<button id="connect" disabled>Pair / Connect selected device</button>
+<button id="reconnect" class="secondary" disabled>Reconnect</button>
+<button id="disconnect" class="secondary" disabled>Disconnect selected device</button>
+<div id="status" class="status" role="status" aria-live="polite">Ready. No device selected.</div>
+<div id="details"></div>
+<div id="serviceDetails" class="status" role="status" aria-live="polite">Permitted Bluetooth service details will appear after a successful connection.</div>
+<button id="pairedScreen" class="secondary">📱 Paired Device Screen</button>
+<div id="pairedScreenStatus" class="status" role="status" aria-live="polite">Bluetooth connection does not provide screen access. The phone owner must approve screen sharing first.</div>
+</section>
+<section class="card">
+<section class="card" id="wifiDiscoveryPanel">
+<h2>01B // WI-FI NETWORK & OWNER-APPROVED LINK</h2>
+<p>This panel checks this browser's network status. A normal website cannot scan every phone on your local Wi-Fi, read the router's client list, or open another phone's screen just because both devices share a network. There is no universal app-free LAN device scanner in a browser.</p>
+<div class="connect-steps">
+  <div class="connect-step"><b>01 / NETWORK</b><span>Keep both devices online. The phone owner opens this HTTPS website and chooses to share.</span></div>
+  <div class="connect-step"><b>02 / APPROVE</b><span>The owner taps Share this device screen and approves the operating-system/browser capture prompt if supported.</span></div>
+  <div class="connect-step"><b>03 / VIEW</b><span>Use the temporary screen-share code in the authorized viewer below. Both devices must stay online.</span></div>
+</div>
+<div id="wifiNetworkStatus" class="status" role="status" aria-live="polite">Network status has not been checked yet.</div>
+<button id="checkWifiStatus" type="button">Check Wi-Fi / internet status</button>
+<p class="notice">Browser network status does not prove that both devices are on the same Wi-Fi, and it does not discover other devices. Screen video uses WebRTC over the network, not Bluetooth. Some networks require TURN relay support, which this static site does not host.</p>
+</section>
+
+<h2>02 // Share secure session link</h2>
+<p>For the other phone to open this website, its owner must open the website link on that phone. Bluetooth pairing alone cannot remotely launch a webpage on another phone.</p>
+<button id="share">Share website link</button>
+<button id="copy" class="secondary">Copy website link</button>
+<div id="shareStatus" class="status" role="status" aria-live="polite">Share the published HTTPS website link with the device owner.</div>
+</section>
+
+<section class="card">
+<h2>03 // Authorized screen-sharing console</h2>
+<p><b>Important:</b> Bluetooth cannot open another phone's screen. The phone owner must open this same website on that phone and press <b>Share this device screen</b>. The browser/operating system then asks them to choose what to share. Nothing is shared unless they approve.</p>
+<div class="notice">Screen capture works only in browsers/devices that support the screen-sharing API. Many mobile browsers do not support sharing the whole phone screen. If unsupported, use a trusted screen-sharing app with the owner's consent.</div>
+<h3>On the phone that will share its screen</h3>
+<div class="connect-steps">
+  <div class="connect-step"><b>MODE A / WEBRTC</b><span>Share screen video over the existing WebRTC connection when the browser supports screen capture.</span><button id="selectWebRtcMode" type="button">Select Internet Mode</button></div>
+  <div class="connect-step"><b>MODE B / BLUETOOTH-ASSISTED</b><span>Bluetooth can connect to a compatible BLE device, but this browser cannot send the live screen video over Bluetooth. Screen video still needs WebRTC or a supported screen-sharing app.</span><button id="selectBluetoothMode" class="secondary" type="button">Select Bluetooth Option</button></div>
+</div>
+<div id="screenTransportStatus" class="status" role="status" aria-live="polite">Current screen-video transport: WebRTC / internet. Bluetooth is a separate device-link option, not a screen-video transport.</div>
+<button id="startScreenShare">Share this device screen</button>
+<div id="shareCodeBox" class="status" role="status" aria-live="polite">A share code will appear here if this browser supports screen sharing.</div>
+<button id="copyShareCode" class="secondary" disabled>Copy screen-share code</button>
+<button id="stopScreenShare" class="secondary" disabled>Stop sharing</button>
+<h3>On the device that will view the screen</h3>
+<label for="screenCode">Enter the share code shown on the sharing device:</label><br>
+<input id="screenCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter share code" style="width:min(100%,360px);padding:11px;margin:8px 0;border-radius:8px;border:1px solid var(--line);background:#071a2d;color:#e7f5ff">
+<br><button id="viewScreen">View shared screen</button>
+<div id="viewerStatus" class="status" role="status" aria-live="polite">Waiting for a share code.</div>
+<video id="remoteScreen" autoplay playsinline controls style="display:none;width:100%;max-height:65vh;background:#000;border-radius:10px;margin-top:10px"></video>
+<p class="muted">The sharing device can stop at any time. Do not share passwords, private messages, or other sensitive content. The connection uses peer-to-peer WebRTC when available; network configuration may prevent it from connecting. A public PeerJS signaling service exchanges connection details.</p>
+</section>
+
+<section class="card">
+<h2>04 // Z+ PRIVACY & ACCESS CONTROL</h2>
+<div class="notice"><b>DATA-PRIVACY FACTS:</b> This page does not read or transmit your laptop files, contacts, messages, saved passwords, or clipboard contents automatically. Bluetooth code requests only the browser-selected device connection and the two optional services listed in the scanner. Screen sharing sends the selected screen video to an approved viewer; that video necessarily leaves the sharing device while the session is active.</div>
+<ul>
+<li><b>Bluetooth is not a file-transfer feature here:</b> this page does not write data to Bluetooth characteristics or upload Bluetooth service data to a server.</li>
+<li><b>Screen-share consent:</b> the sharing device must approve the browser's screen-capture prompt, then explicitly approve each incoming viewer request. Declined requests receive no screen stream.</li>
+<li><b>Encrypted media:</b> WebRTC encrypts the screen media stream in transit using DTLS-SRTP when the browser's standard WebRTC implementation is used. Encryption does not prevent the approved viewer from seeing or recording what is shared.</li>
+<li><b>Signaling disclosure:</b> this demo uses a public PeerJS signaling service to help devices find each other. Connection metadata and the temporary peer code may pass through that service; do not treat this as a private, self-hosted signaling system.</li>
+<li><b>Minimum sharing:</b> close private apps and notifications before sharing. Press Stop sharing or stop the browser's screen-capture prompt to end access immediately.</li>
+<li><b>No absolute guarantee:</b> browser pages cannot guarantee that no data ever leaves a device. The screen video intentionally goes to the approved viewer, and the website's hosting/signaling providers process the traffic needed for the service.</li>
+</ul>
+</section>
+<section class="card">
+<h2>05 // Access control & privacy protocols</h2>
+<ul>
+<li>The radar list contains only devices you explicitly select through the browser picker during this page session; it is not a list of all nearby or previously paired devices.</li>
+<li>A web page cannot enumerate the phone's complete system-level Bluetooth pairing list.</li>
+<li>The animated radar is a visual effect, not live radio scanning or a distance meter.</li>
+<li>The page may display a device name only if the selected device shares one with the browser.</li>
+<li>A connection request is limited to Bluetooth GATT services that the device exposes and the browser permits.</li>
+<li>Bluetooth pairing or connection does <b>not</b> grant access to the phone's screen, messages, photos, contacts, files, or general device data.</li>
+<li>Remote screen sharing or device management needs a separate, supported app/service on the target phone, explicit approval on that phone, and its own permissions.</li>
+</ul>
+<p class="notice">This page does not request, collect, or transmit private phone data and cannot send a permission prompt to another phone on its own. Only the device owner can approve access using the operating system's supported consent flow.</p>
+</section>
+<footer>BAASHA // BAASHA-INSPIRED UI // AUTHORIZED ACCESS ONLY</footer>
+</main>
+
+<script>
+(function(){
+  const intro=document.getElementById('bootIntro');
+  const enter=document.getElementById('bootEnter');
+  if(!intro||!enter)return;
+  function closeIntro(){intro.classList.add('boot-out');window.setTimeout(()=>intro.remove(),900);}
+  enter.addEventListener('click',closeIntro);
+  window.setTimeout(closeIntro,6500);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!intro.classList.contains('boot-out'))closeIntro();});
+})();
+
+/* BAASHA AI chat + strictly allowlisted page actions */
+(()=>{
+  const chat=document.getElementById('baashaChat'), input=document.getElementById('baashaCommand');
+  const send=document.getElementById('baashaSend'), speak=document.getElementById('baashaSpeak');
+  const stopVoice=document.getElementById('baashaStopVoice'), status=document.getElementById('baashaAssistantStatus');
+  const endpointInput=document.getElementById('baashaEndpoint'), saveEndpoint=document.getElementById('baashaSaveEndpoint');
+  if(!chat||!input||!send)return;
+  let recognition=null, busy=false;
+  const history=[];
+  const allowedSections=new Set(['baashaAssistant','connectDevicePanel','capabilityStatus','wifiDiscoveryPanel','startScreenShare','share','choose']);
+  const addLine=(who,msg)=>{const line=document.createElement('div');line.textContent=who+': '+String(msg);chat.appendChild(line);chat.scrollTop=chat.scrollHeight;};
+  const say=(msg)=>{addLine('BAASHA',msg);if('speechSynthesis'in window){try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(msg));u.lang=/[\\u0900-\\u097F]/.test(String(msg))?'hi-IN':'en-IN';window.speechSynthesis.speak(u);}catch(e){}}};
+  const go=(id)=>{const el=document.getElementById(id);if(el){el.scrollIntoView({behavior:'smooth',block:'start'});return true;}return false;};
+  const clickIf=(id)=>{const el=document.getElementById(id);if(el){el.click();return true;}return false;};
+  const report=()=>{
+    const names=[...document.querySelectorAll('#radarList .device')].map(el=>el.innerText.trim()).filter(Boolean);
+    const count=(document.getElementById('radarCount')||{}).textContent||'not reported';
+    const btStatus=(document.getElementById('status')||{}).textContent||'not reported';
+    const serviceStatus=(document.getElementById('serviceDetails')||{}).textContent||'not reported';
+    const shareStatus=(document.getElementById('shareCodeBox')||{}).textContent||'not reported';
+    const lines=['Browser network: '+(navigator.onLine?'online':'offline')+'.','Visible device count: '+count+'.','Bluetooth status: '+btStatus+'.','Bluetooth service details: '+serviceStatus+'.','Screen-sharing status: '+shareStatus+'.'];
+    if(names.length)lines.push('Visible selected-device entries: '+names.join(' | '));
+    lines.push('Scope: this page cannot read private phone files, messages, passwords, contacts, a complete nearby-device list, or a Wi-Fi router client list.');
+    return lines.join(' ');
+  };
+  const applyActions=(actions)=>{
+    if(!Array.isArray(actions))return;
+    for(const a of actions.slice(0,3)){
+      if(!a||typeof a.value!=='string')continue;
+      if(a.action==='theme'){
+        const colors={red:['#050505','#ed1c24','#d8ad58'],blue:['#050913','#3c8dff','#9fd5ff'],green:['#04100a','#20c879','#a9f5c8'],purple:['#0b0612','#a66bff','#e1c1ff']};
+        if(!Object.prototype.hasOwnProperty.call(colors,a.value))continue;
+        const c=colors[a.value],root=document.documentElement;
+        root.style.setProperty('--bg',c[0]);root.style.setProperty('--red',c[1]);root.style.setProperty('--gold',c[2]);
+        document.body.style.background='radial-gradient(ellipse at 50% 0%,'+c[1]+'55 0%, '+c[0]+' 65%)';
+        status.textContent='AI applied the '+a.value+' theme to this page session.';
+      }else if(a.action==='section'&&allowedSections.has(a.value)){
+        go(a.value);
+      }else if(a.action==='note'&&a.value.trim()&&a.value.length<=500){
+        let notes=document.getElementById('baashaNotes');
+        if(!notes){notes=document.createElement('section');notes.id='baashaNotes';notes.className='card';notes.innerHTML='<h2>BAASHA NOTES</h2>';document.getElementById('baashaAssistant').appendChild(notes);}
+        const note=document.createElement('p');note.textContent=a.value;notes.appendChild(note);
+      }
+    }
+  };
+  const localCommand=(raw)=>{
+    const q=raw.trim().toLowerCase();
+    if(/what data|data collect|collected data|kya data|kaun sa data|report|session report|status report|data bata/.test(q))return report();
+    if(/stop.*(voice|bol|awaz)|voice stop/.test(q)){if('speechSynthesis'in window)window.speechSynthesis.cancel();return 'Voice playback stopped.';}
+    if(/(bluetooth|ब्लूटूथ).*(open|show|dikha|kholo|section)|show.*bluetooth|bluetooth panel/.test(q)){go('capabilityStatus');return 'Bluetooth section opened. Choose a compatible device in the browser picker; ordinary phones may not appear.';}
+    if(/(wifi|wi-fi|वाइ.?फाइ).*(status|check|show|dikha|network)|show.*wifi/.test(q)){go('wifiDiscoveryPanel');if(!clickIf('checkWifiStatus'))return 'Wi-Fi status panel opened.';return 'Checked the browser-visible network status. This does not list router clients.';}
+    if(/(screen share|share screen|screen sharing|screen wala|screen dekho|स्क्रीन शेयर)/.test(q)){go('startScreenShare');return 'Screen-sharing section opened. The device owner must approve the browser prompt.';}
+    if(/(connect|pair|scan).*(device|bluetooth)|device scan|scan device/.test(q)){go('choose');return 'Bluetooth device picker section opened. Select a compatible device from the browser picker.';}
+    if(/(website link|share link|link bhej|copy link)/.test(q)){go('share');return 'Website-link section opened.';}
+    if(/(clear|remove).*(session|device list|list)/.test(q)){if(window.confirm('Clear only the selected-device list for this page session? This will not remove operating-system pairings.')){clickIf('clearList');return 'Selected-device session list cleared.';}return 'Cancelled. No list was cleared.';}
+    if(/(help|commands|kya kar|what can you do|madad)/.test(q))return 'I can chat when an AI backend is configured. Local commands: show Bluetooth, check Wi-Fi status, open screen sharing, show data report, and clear session list after confirmation. Website changes currently include theme, notes, and supported section navigation.';
+    return 'AI backend is not connected yet. You can still use supported local commands, or configure the secure BAASHA Worker endpoint above to enable open-ended AI chat and supported page changes.';
+  };
+  const savedEndpoint=()=>{try{return localStorage.getItem('baashaAiEndpoint')||'';}catch(e){return '';}};
+  if(endpointInput)endpointInput.value=savedEndpoint();
+  if(saveEndpoint)saveEndpoint.addEventListener('click',()=>{
+    const value=(endpointInput.value||'').trim().replace(/\/+$/,'');
+    if(value&&!value.startsWith('https://')){status.textContent='Endpoint must begin with https://';return;}
+    try{if(value)localStorage.setItem('baashaAiEndpoint',value);else localStorage.removeItem('baashaAiEndpoint');status.textContent=value?'AI endpoint saved in this browser. Use “Test chat” by sending a message.':'AI endpoint cleared. Local commands remain available.';}catch(e){status.textContent='Could not save endpoint in this browser.';}
+  });
+  const run=async(raw)=>{
+    const message=String(raw||'').trim();if(!message||busy)return;
+    addLine('YOU',message);input.value='';
+    const endpoint=savedEndpoint();
+    if(!endpoint){say(localCommand(message));return;}
+    busy=true;send.disabled=true;status.textContent='BAASHA AI is thinking…';
+    try{
+      const response=await fetch(endpoint+'/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,sessionReport:report(),history:history.slice(-8)})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||('AI server returned HTTP '+response.status));
+      if(typeof data.reply!=='string')throw new Error('AI server response was not in the expected format.');
+      history.push({role:'user',content:message},{role:'assistant',content:data.reply});
+      say(data.reply);applyActions(data.actions);status.textContent='Connected to BAASHA AI. Page actions are limited to approved themes, section navigation, and text notes.';
+    }catch(e){say('AI connection failed: '+(e.message||'unknown error')+'. Check the Worker URL, deployment, and API secret.');status.textContent='AI backend connection failed. Local commands are still available.';}
+    finally{busy=false;send.disabled=false;}
+  };
+  send.addEventListener('click',()=>run(input.value));
+  input.addEventListener('keydown',e=>{if(e.key==='Enter')run(input.value);});
+  if(speak)speak.addEventListener('click',()=>{
+    const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){status.textContent='Speech recognition is not supported here. Type your message instead.';say('Voice input is not supported in this browser. Please type your message.');return;}
+    try{recognition=new SR();recognition.lang='hi-IN';recognition.interimResults=false;recognition.maxAlternatives=1;status.textContent='Listening… speak after the microphone prompt.';recognition.onresult=e=>{const spoken=e.results&&e.results[0]&&e.results[0][0]?e.results[0][0].transcript:'';if(spoken)run(spoken);};recognition.onerror=e=>{status.textContent='Voice input error: '+(e.error||'unknown')+'. Check microphone permission.';};recognition.start();}catch(e){status.textContent='Could not start microphone. Check HTTPS and browser permissions.';}
+  });
+  if(stopVoice)stopVoice.addEventListener('click',()=>{try{if(recognition)recognition.stop();}catch(e){}if('speechSynthesis'in window)window.speechSynthesis.cancel();status.textContent='Voice input/playback stopped.';});
+})();</script>
+
+
+<script>
+(function(){
+ const go=document.getElementById('goToShareConnect');
+ const shareBtn=document.getElementById('shareLinkFromConnect');
+ const panelStatus=document.getElementById('connectPanelStatus');
+ if(go)go.addEventListener('click',()=>{
+   const target=document.getElementById('startScreenShare');
+   if(target){document.getElementById('shareCodeBox').scrollIntoView({behavior:'smooth',block:'center'});panelStatus.textContent='Screen-sharing controls opened below. Start sharing on the phone first; then enter its temporary code in the viewer on your laptop.';}
+ });
+ if(shareBtn)shareBtn.addEventListener('click',async()=>{
+   const url=location.href;
+   try{
+     if(navigator.share){await navigator.share({title:'BAASHA — Device Link',text:'Open this link on your own device. Approve screen sharing only if you want to share your screen.',url});panelStatus.textContent='Share dialog opened.';}
+     else if(navigator.clipboard&&location.protocol!=='file:'){await navigator.clipboard.writeText(url);panelStatus.textContent='Website link copied. Send it to the phone owner.';}
+     else{panelStatus.textContent='Copy this website address from the browser bar and open it on the phone.';}
+   }catch(e){panelStatus.textContent='Sharing cancelled. You can copy the website address from the browser bar.';}
+ });
+})();
+</script>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const chooseBtn=document.getElementById('choose');
+const connectBtn=document.getElementById('connect');
+const disconnectBtn=document.getElementById('disconnect');
+const statusEl=document.getElementById('status');
+const details=document.getElementById('details');
+const shareStatus=document.getElementById('shareStatus');
+let currentDevice=null;
+const selectedDevices=new Map();
+const capabilityStatus=document.getElementById('capabilityStatus');
+async function refreshDiagnostics(){
+  const secure=window.isSecureContext;
+  const supported=!!(navigator.bluetooth&&navigator.bluetooth.requestDevice);
+  let radio='NOT CHECKED';
+  let remembered='NOT CHECKED';
+  if(supported&&typeof navigator.bluetooth.getAvailability==='function'){
+    try{radio=(await navigator.bluetooth.getAvailability())?'REPORTED AVAILABLE':'REPORTED UNAVAILABLE';}
+    catch(e){radio='AVAILABILITY CHECK BLOCKED';}
+  }
+  if(supported){
+    remembered=typeof navigator.bluetooth.getDevices==='function'?'RESTORE API AVAILABLE':'RESTORE API NOT SUPPORTED BY THIS BROWSER';
+  }else{
+    remembered='NOT AVAILABLE WITHOUT WEB BLUETOOTH';
+  }
+  const rows=[
+    'Secure context (HTTPS / localhost): '+(secure?'YES':'NO'),
+    'Web Bluetooth picker API: '+(supported?'AVAILABLE':'NOT AVAILABLE'),
+    'Browser Bluetooth availability: '+radio,
+    'Previously permitted device restore: '+remembered,
+    'Browser: '+navigator.userAgent,
+    'Scope: compatible BLE GATT peripherals only; not all nearby phones or OS-paired devices.',
+    'Live RSSI / accurate distance: NOT EXPOSED by this browser API.',
+    'Screen access through Bluetooth: NOT SUPPORTED.'
+  ];
+  capabilityStatus.textContent=rows.join(' | ');
+}
+const radarList=document.getElementById('radarList');
+function renderRadarList(){
+  radarList.replaceChildren();
+  const visual=document.getElementById('radarVisual');
+  visual.querySelectorAll('.radar-blip').forEach(el=>el.remove());
+  document.getElementById('radarCount').textContent=selectedDevices.size+' selected device'+(selectedDevices.size===1?'':'s');
+  if(selectedDevices.size===0){
+    const p=document.createElement('p');p.className='muted';p.textContent='No devices selected yet. Use Scan / Add Bluetooth device.';radarList.append(p);return;
+  }
+  let i=0;const total=selectedDevices.size;
+  for(const device of selectedDevices.values()){
+    const angle=(2*Math.PI*i/Math.max(total,1))-.5*Math.PI;
+    const radius=total===1?0.28:(total===2?0.36:0.30);
+    const blip=document.createElement('span');blip.className='radar-blip';
+    blip.style.left=(50+Math.cos(angle)*radius*100)+'%';
+    blip.style.top=(50+Math.sin(angle)*radius*100)+'%';
+    blip.title=device.name||'Selected Bluetooth device';blip.setAttribute('aria-label',blip.title);
+    visual.append(blip);
+    const row=document.createElement('div');row.className='device';
+    const icon=document.createElement('span');icon.className='icon';icon.textContent='📡';
+    const info=document.createElement('div');info.className='info';
+    const name=document.createElement('strong');name.textContent=device.name||'Name not shared by device';
+    const state=document.createElement('small');state.textContent='Picked by you in the browser · marker does not show distance';
+    const distance=document.createElement('small');distance.textContent='📏 Distance: unavailable (browser does not provide live RSSI)';distance.style.color='#f1c56e';
+    info.append(name,state,distance);row.append(icon,info);radarList.append(row);i++;
+  }
+}
+function status(text){statusEl.textContent=text;}
+function clearDetails(){details.replaceChildren();}
+function renderDevice(device){
+  clearDetails();
+  const card=document.createElement('div');card.className='device';
+  const icon=document.createElement('span');icon.className='icon';icon.textContent='📱';
+  const info=document.createElement('div');info.className='info';
+  const name=document.createElement('strong');name.textContent=device.name||'Bluetooth name not broadcast by device';
+  const id=document.createElement('small');id.textContent='Browser device identifier: '+device.id;
+  const state=document.createElement('small');state.textContent='Selected by you. The picker name comes from the device Bluetooth advertisement and may be customized or unavailable.';
+  info.append(name,id,state);card.append(icon,info);details.append(card);
+}
+document.getElementById('refreshStatus').addEventListener('click',()=>{
+  refreshDiagnostics();
+  if(currentDevice){
+    const connected=!!(currentDevice.gatt&&currentDevice.gatt.connected);
+    status('Diagnostics refreshed. Selected device: '+(currentDevice.name||'unnamed device')+' · '+(connected?'CONNECTED':'NOT CONNECTED')+'.');
+  }else status('Diagnostics refreshed. No Bluetooth device selected.');
+});
+document.getElementById('restoreBluetooth').addEventListener('click',async()=>{
+  if(!window.isSecureContext){status('Restore requires HTTPS or localhost. Open the published HTTPS GitHub Pages site.');return;}
+  if(!navigator.bluetooth||typeof navigator.bluetooth.getDevices!=='function'){
+    status('This browser does not support restoring previously permitted Web Bluetooth devices. Use Scan / Select and choose a compatible BLE device. This feature cannot list OS-paired devices or discover all nearby phones.');
+    return;
+  }
+  try{
+    status('Checking devices previously authorized for this website…');
+    const devices=await navigator.bluetooth.getDevices();
+    if(!devices.length){
+      status('No previously authorized Web Bluetooth devices are available to this site. Click Scan / Select Bluetooth device and choose a compatible BLE peripheral. OS Bluetooth pairings are not exposed here.');
+      return;
+    }
+    let added=0;
+    for(const device of devices){
+      selectedDevices.set(device.id,device);
+      device.removeEventListener('gattserverdisconnected',onDisconnected);
+      device.addEventListener('gattserverdisconnected',onDisconnected);
+      added++;
+    }
+    renderRadarList();
+    if(devices.length===1){
+      currentDevice=devices[0];
+      renderDevice(currentDevice);
+      connectBtn.disabled=!currentDevice.gatt;
+      disconnectBtn.disabled=!(currentDevice.gatt&&currentDevice.gatt.connected);
+      document.getElementById('reconnect').disabled=!currentDevice.gatt;
+      status('Restored 1 previously authorized device: '+(currentDevice.name||'unnamed device')+'. This is a remembered site permission, not a fresh nearby scan.');
+    }else{
+      status('Restored '+added+' previously authorized device(s). Choose a device using Scan / Select to make it the active connection. Restored entries may be out of range or powered off.');
+    }
+  }catch(err){
+    status('Could not restore previous site permissions ['+(err&&err.name?err.name:'UnknownError')+']: '+(err&&err.message?err.message:'browser error')+'. Try Scan / Select or review browser site permissions.');
+  }
+});
+if(navigator.bluetooth){
+  navigator.bluetooth.addEventListener('availabilitychanged',()=>refreshDiagnostics());
+}
+async function selectBluetoothDevice(scgPhoneOnly=false){
+  if(!window.isSecureContext){
+    status('Bluetooth requires HTTPS or localhost. Open the published GitHub Pages HTTPS site.');return;
+  }
+  if(!navigator.bluetooth||!navigator.bluetooth.requestDevice){
+    status('Web Bluetooth is unavailable in this browser. Try an up-to-date Chromium browser on Android/desktop, use HTTPS, and check browser/OS support.');return;
+  }
+  try{
+    status(scgPhoneOnly
+      ?'Opening the browser Bluetooth picker for compatible BLE devices.'
+      :'Opening the BLE picker. Select only a device you own or have permission to connect to.');
+    const scgService='7c2e0001-8f2a-4c6d-a3b1-5e7d9a0c1000';
+    const options=scgPhoneOnly
+      ?{filters:[{services:[scgService]}],optionalServices:['battery_service','device_information',scgService]}
+      :{acceptAllDevices:true,optionalServices:['battery_service','device_information',scgService]};
+    const device=await navigator.bluetooth.requestDevice(options);
+    if(currentDevice)currentDevice.removeEventListener('gattserverdisconnected',onDisconnected);
+    currentDevice=device;
+    selectedDevices.set(device.id,device);renderRadarList();
+    currentDevice.addEventListener('gattserverdisconnected',onDisconnected);
+    renderDevice(device);
+    connectBtn.disabled=!device.gatt;
+    disconnectBtn.disabled=true;
+    document.getElementById('reconnect').disabled=!device.gatt;
+    document.getElementById('serviceDetails').textContent='Selected device: '+(device.name||'unnamed device')+'. Press Pair / Connect to request a GATT connection. Only explicitly listed services can be read.';
+    status('Device selected: '+(device.name||'unnamed device')+'. Selection is not a connection or OS-level pairing.');
+  }catch(err){
+    const name=err&&err.name?err.name:'UnknownError';
+    if(name==='NotFoundError'){
+      status(scgPhoneOnly
+        ?'No compatible SCG BLE service was found. This app-free website cannot make an ordinary phone advertise a BLE service. Try another compatible BLE peripheral; use the owner-approved screen-sharing flow separately.'
+        :'No BLE device was selected, no matching device was found, or the picker was cancelled. This picker cannot list every nearby phone or OS-paired device.');
+    }else if(name==='SecurityError'){
+      status('Browser blocked Bluetooth access. Check HTTPS, site permissions, and whether Bluetooth is blocked by browser/OS policy.');
+    }else if(name==='NotAllowedError'){
+      status('Bluetooth request was cancelled or permission was denied. Retry from the button and approve the browser prompt if you wish.');
+    }else{
+      status('Bluetooth picker error ['+name+']: '+(err&&err.message?err.message:'No additional details')+'. Check a supported browser, HTTPS, Bluetooth settings, and site permissions.');
+    }
+  }
+}
+chooseBtn.addEventListener('click',()=>selectBluetoothDevice(false));
+document.getElementById('chooseScgPhone').addEventListener('click',()=>selectBluetoothDevice(false));
+function onDisconnected(){
+  status('Bluetooth device disconnected. You can try Reconnect; screen access is not included.');
+  connectBtn.disabled=false;disconnectBtn.disabled=true;
+  document.getElementById('reconnect').disabled=!(currentDevice&&currentDevice.gatt);
+  document.getElementById('serviceDetails').textContent='Disconnected. No Bluetooth services are currently available.';
+}
+connectBtn.addEventListener('click',async()=>{
+  if(!currentDevice||!currentDevice.gatt){status('Select a connectable device first.');return;}
+  try{
+    status('Requesting connection to the selected Bluetooth device…');
+    await currentDevice.gatt.connect();
+    status('Bluetooth GATT connection established. This does not mean Android system pairing, screen access, or full phone access.');
+    connectBtn.disabled=true;disconnectBtn.disabled=false;
+    document.getElementById('reconnect').disabled=false;
+    await inspectAllowedServices(currentDevice);
+  }catch(err){status('Connection failed or was declined: '+(err&&err.message?err.message:err));}
+});
+async function inspectAllowedServices(device){
+  const out=document.getElementById('serviceDetails');
+  if(!device||!device.gatt||!device.gatt.connected){out.textContent='Connect to a selected device first.';return;}
+  const names=[];
+  for(const [uuid,label] of [['battery_service','Battery Service'],['device_information','Device Information']]){
+    try{
+      const service=await device.gatt.getPrimaryService(uuid);
+      names.push(label+' ('+service.uuid+') is available.');
+    }catch(e){
+      names.push(label+' not exposed or not permitted by this device.');
+    }
+  }
+  try{
+    const scgService=await device.gatt.getPrimaryService('7c2e0001-8f2a-4c6d-a3b1-5e7d9a0c1000');
+    try{
+      const phoneInfo=await scgService.getCharacteristic('7c2e0003-8f2a-4c6d-a3b1-5e7d9a0c1000');
+      const phoneValue=await phoneInfo.readValue();
+      const modelName=new TextDecoder().decode(phoneValue).trim();
+      if(modelName) names.push('Phone manufacturer/model reported by the companion: '+modelName+'.');
+    }catch(e){
+      names.push('This device did not provide optional manufacturer/model metadata.');
+    }
+    const statusCharacteristic=await scgService.getCharacteristic('7c2e0002-8f2a-4c6d-a3b1-5e7d9a0c1000');
+    const value=await statusCharacteristic.readValue();
+    const message=new TextDecoder().decode(value);
+    names.push('SCG Phone Peripheral verified: '+message+'.');
+  }catch(e){
+    names.push('SCG-specific BLE service not exposed. This website does not require a companion app; ordinary phones may not expose this service.');
+  }
+  out.textContent='Connection verified for '+(device.name||'Bluetooth name not broadcast')+'. '+names.join(' ');
+}
+document.getElementById('reconnect').addEventListener('click',async()=>{
+  if(!currentDevice||!currentDevice.gatt){status('Select a device first.');return;}
+  if(currentDevice.gatt.connected){status('Selected device is already connected.');await inspectAllowedServices(currentDevice);return;}
+  try{
+    status('Requesting Bluetooth reconnect…');
+    await currentDevice.gatt.connect();
+    connectBtn.disabled=true;disconnectBtn.disabled=false;
+    status('Reconnected to '+(currentDevice.name||'selected device')+'.');
+    await inspectAllowedServices(currentDevice);
+  }catch(e){status('Reconnect failed: '+(e&&e.message?e.message:'connection error')+'. The device may be out of range or unavailable.');}
+});
+document.getElementById('pairedScreen').addEventListener('click',()=>{
+  const target=document.getElementById('pairedScreenStatus');
+  const viewer=document.getElementById('screenCode');
+  document.getElementById('shareCodeBox').scrollIntoView({behavior:'smooth',block:'center'});
+  target.textContent='Screen access is not included with Bluetooth pairing. On the Android phone, its owner must start an approved screen share and provide the share code. Then enter that code in the viewer below.';
+  if(viewer){setTimeout(()=>viewer.focus(),350);}
+});
+document.getElementById('clearList').addEventListener('click',()=>{selectedDevices.clear();renderRadarList();status('Session list cleared. This does not remove operating-system Bluetooth pairings.');});
+disconnectBtn.addEventListener('click',()=>{
+  if(currentDevice&&currentDevice.gatt&&currentDevice.gatt.connected)currentDevice.gatt.disconnect();
+  if(currentDevice)currentDevice.removeEventListener('gattserverdisconnected',onDisconnected);
+  currentDevice=null;connectBtn.disabled=true;disconnectBtn.disabled=true;document.getElementById('reconnect').disabled=true;clearDetails();document.getElementById('serviceDetails').textContent='Permitted Bluetooth service details will appear after a successful connection.';status('Disconnected. No device selected.');
+});
+document.getElementById('share').addEventListener('click',async()=>{
+  const url=location.href;
+  if(location.protocol==='file:'){shareStatus.textContent='This file is opened locally. Publish it on GitHub Pages first, then share the HTTPS site URL.';return;}
+  try{
+    if(navigator.share){await navigator.share({title:'Shivam Cyber Guard',text:'Open this website on your own device to review and approve any permissions.',url});shareStatus.textContent='Share dialog opened.';}
+    else{await navigator.clipboard.writeText(url);shareStatus.textContent='Website URL copied. Send it to the device owner.';}
+  }catch(err){shareStatus.textContent='Sharing was cancelled or blocked. Use Copy website link instead.';}
+});
+document.getElementById('copy').addEventListener('click',async()=>{
+  const url=location.href;
+  if(location.protocol==='file:'){shareStatus.textContent='This file is opened locally. Publish it on GitHub Pages first, then share the HTTPS site URL.';return;}
+  try{await navigator.clipboard.writeText(url);shareStatus.textContent='Website URL copied. Send it to the device owner.';}
+  catch(err){shareStatus.textContent='Clipboard is unavailable. Copy the address from your browser bar.';}
+});
+
+
+const wifiCheckButton=document.getElementById('checkWifiStatus');
+if(wifiCheckButton){
+  wifiCheckButton.addEventListener('click',()=>{
+    const out=document.getElementById('wifiNetworkStatus');
+    const online=navigator.onLine;
+    const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+    const details=[];
+    details.push('Browser internet status: '+(online?'online':'offline'));
+    if(connection){
+      if(connection.type)details.push('Connection type reported by browser: '+connection.type);
+      if(connection.effectiveType)details.push('Effective connection: '+connection.effectiveType);
+      if(typeof connection.downlink==='number')details.push('Estimated downlink: '+connection.downlink+' Mbps');
+    }else{
+      details.push('Wi-Fi name / router / nearby-device list is not exposed to this website by the browser.');
+    }
+    details.push('This check does not discover LAN devices or verify that another device is on the same Wi-Fi.');
+    out.textContent=details.join(' ');
+  });
+}
+
+const transportStatus=document.getElementById('screenTransportStatus');
+document.getElementById('selectWebRtcMode').addEventListener('click',()=>{
+  transportStatus.textContent='Selected: WebRTC / internet screen sharing. The sharing device owner must approve the browser screen-capture prompt and each incoming viewer request.';
+  document.getElementById('shareCodeBox').scrollIntoView({behavior:'smooth',block:'center'});
+});
+document.getElementById('selectBluetoothMode').addEventListener('click',()=>{
+  transportStatus.textContent='Bluetooth-assisted option selected. Step 1: choose a compatible BLE device using the Bluetooth picker. Important: the live screen video cannot travel over this website’s Bluetooth connection; if screen capture is supported, the video still uses WebRTC/internet. The phone owner must approve screen sharing.';
+  document.getElementById('choose').scrollIntoView({behavior:'smooth',block:'center'});
+  document.getElementById('choose').focus({preventScroll:true});
+});
+const startScreenShareBtn=document.getElementById('startScreenShare');
+const stopScreenShareBtn=document.getElementById('stopScreenShare');
+const shareCodeBox=document.getElementById('shareCodeBox');
+const screenCodeInput=document.getElementById('screenCode');
+const viewScreenBtn=document.getElementById('viewScreen');
+const viewerStatus=document.getElementById('viewerStatus');
+const remoteScreen=document.getElementById('remoteScreen');
+let screenPeer=null, screenStream=null, activeShareCode='';
+const viewerPeers=new Set();
+const copyShareCodeBtn=document.getElementById('copyShareCode');
+copyShareCodeBtn.addEventListener('click',async()=>{
+  if(!activeShareCode){setShareStatus('No active screen-share code yet. Start screen sharing and wait for the code.');return;}
+  try{
+    await navigator.clipboard.writeText(activeShareCode);
+    setShareStatus('Screen-share code copied. Paste it into the viewer on your laptop. This code is not automatically sent to another device.');
+  }catch(e){
+    setShareStatus('Clipboard blocked. Copy the code manually from this message: '+activeShareCode);
+  }
+});
+function setShareStatus(message){shareCodeBox.textContent=message;}
+function setViewerStatus(message){viewerStatus.textContent=message;}
+function stopLocalShare(){
+  viewerPeers.forEach(p=>{try{p.destroy();}catch(e){}});
+  viewerPeers.clear();
+  if(screenStream){screenStream.getTracks().forEach(track=>track.stop());screenStream=null;}
+  if(screenPeer){try{screenPeer.destroy();}catch(e){}screenPeer=null;}
+  activeShareCode='';
+  copyShareCodeBtn.disabled=true;
+  stopScreenShareBtn.disabled=true;startScreenShareBtn.disabled=false;
+}
+startScreenShareBtn.addEventListener('click',async()=>{
+  if(!window.isSecureContext){
+    setShareStatus('Screen sharing requires HTTPS or localhost. Open the published GitHub Pages HTTPS address.');return;
+  }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){
+    setShareStatus('UNSUPPORTED ON THIS DEVICE/BROWSER: it does not provide the screen-sharing API. Many Android mobile browsers cannot share the entire phone screen from a webpage. Bluetooth cannot replace this. Use a trusted screen-sharing app with the phone owner’s approval.');return;
+  }
+  if(typeof Peer==='undefined'){setShareStatus('Screen-sharing connection library failed to load. Check your internet connection and reload.');return;}
+  startScreenShareBtn.disabled=true;
+  try{
+    screenStream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});
+    setShareStatus('Permission approved. Creating a temporary share code…');
+    screenPeer=new Peer(undefined,{debug:2,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}});
+    let peerOpened=false;
+    const peerOpenTimer=setTimeout(()=>{
+      if(!peerOpened){
+        setShareStatus('Screen capture was approved, but the signaling server did not issue a code in 15 seconds. Check internet access/ad-blockers, reload, and retry. No code was created.');
+        stopLocalShare();
+      }
+    },15000);
+    screenPeer.on('open',id=>{
+      peerOpened=true;clearTimeout(peerOpenTimer);activeShareCode=id;
+      setShareStatus('SCREEN SHARE ACTIVE. Temporary code: '+id+'. On the laptop, enter this code in View shared screen. The code is not sent automatically; use Copy screen-share code or share it privately. Keep this page open.');
+      copyShareCodeBtn.disabled=false;
+      stopScreenShareBtn.disabled=false;
+    });
+    screenPeer.on('call',call=>{
+      if(!screenStream){call.close();return;}
+      // Require a fresh, explicit owner approval for every viewer connection.
+      let approved=false;
+      try{approved=window.confirm('SCREEN ACCESS REQUEST\\nA device is requesting to view this screen.\\n\\nAllow this viewer now? Only approve if you recognize and trust the person.');}catch(e){approved=false;}
+      if(!approved){call.close();setShareStatus('A screen-view request was declined. Your screen remains private.');return;}
+      call.answer(screenStream);
+      viewerPeers.add(call);
+      setShareStatus('A viewer was explicitly approved. Screen sharing is active; use Stop sharing at any time.');
+      call.on('close',()=>viewerPeers.delete(call));
+    });
+    screenPeer.on('error',err=>{
+      const kind=err&&err.type?err.type:'unknown';
+      setShareStatus('Screen-share error ['+kind+']: '+(kind==='network'?'PeerJS signaling server is unreachable; check internet, firewall, or extensions.':kind==='server-error'?'The signaling service reported a server error; wait and retry.':kind==='unavailable-id'?'Could not reserve a session ID; retry.':'Check internet/ad-blocker settings and retry.')+' Keep this page open and restart sharing if no code appears.');
+    });
+    screenStream.getVideoTracks()[0].addEventListener('ended',()=>{
+      stopLocalShare();setShareStatus('Screen sharing ended by the browser/device owner.');
+    },{once:true});
+  }catch(err){
+    stopLocalShare();
+    setShareStatus(err&&err.name==='NotAllowedError'?'Screen sharing was cancelled or permission was denied.':'Could not start screen sharing: '+(err&&err.message?err.message:err));
+  }
+});
+stopScreenShareBtn.addEventListener('click',()=>{
+  stopLocalShare();setShareStatus('Screen sharing stopped. The viewer can no longer receive this session.');
+});
+viewScreenBtn.addEventListener('click',()=>{
+  const code=screenCodeInput.value.trim();
+  if(!code){setViewerStatus('Enter the temporary code shown on the sharing phone. The code is not transferred by Bluetooth automatically.');return;}
+  if(!window.isSecureContext){setViewerStatus('The viewer requires HTTPS or localhost. Open the published HTTPS website.');return;}
+  if(typeof Peer==='undefined'){setViewerStatus('Screen-sharing library failed to load. Check internet access/ad-blockers and reload.');return;}
+  viewScreenBtn.disabled=true;setViewerStatus('Connecting to the share-code session… Checking signaling and peer connectivity. Keep both devices online and the sharing page open.');
+  const viewerPeer=new Peer(undefined,{debug:2,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}});viewerPeers.add(viewerPeer);
+  let receivedStream=false, timeoutId=null;
+  viewerPeer.on('open',()=>{
+    const canvas=document.createElement('canvas');canvas.width=2;canvas.height=2;
+    const blankStream=canvas.captureStream(1);
+    const call=viewerPeer.call(code,blankStream,{metadata:{purpose:'consent-based-screen-view'}});
+    if(!call){setViewerStatus('Could not start the viewer call. Confirm the exact current code, and that the sharing device is still online.');viewerPeer.destroy();viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;return;}
+    call.on('error',err=>{
+      if(timeoutId)clearTimeout(timeoutId);
+      const kind=err&&err.type?err.type:'connection-error';
+      setViewerStatus(kind==='peer-unavailable'?'That share code is not online or has expired. On the sharing device, stop and start sharing to generate a fresh code.':'Call failed ['+kind+']. Check both devices’ internet connections and network/firewall settings, then try again.');
+      try{call.close();}catch(e){}
+      try{viewerPeer.destroy();}catch(e){}
+      viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;
+    });
+    call.on('stream',stream=>{
+      receivedStream=true;if(timeoutId)clearTimeout(timeoutId);remoteScreen.srcObject=stream;remoteScreen.style.display='block';
+      remoteScreen.play().catch(()=>{});
+      setViewerStatus('Connected. The owner is sharing their screen. The owner can stop sharing at any time.');
+    });
+    call.on('close',()=>{
+      remoteScreen.srcObject=null;remoteScreen.style.display='none';
+      setViewerStatus('Screen sharing ended.');viewerPeer.destroy();viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;
+    });
+    call.on('error',err=>{
+      setViewerStatus('Could not connect: '+(err&&err.type?err.type:'connection error')+'. Check the code and both devices’ internet connections.');
+      viewerPeer.destroy();viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;
+    });
+    timeoutId=setTimeout(()=>{if(!receivedStream){setViewerStatus('Connection timed out after 35 seconds. If the code is correct and the sharing page is still open, this network may require TURN relay support; STUN alone cannot cross every firewall/NAT. Restart sharing for a fresh code and retry.');try{call.close();}catch(e){}try{viewerPeer.destroy();}catch(e){}viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;}},35000);
+  });
+  viewerPeer.on('error',err=>{if(timeoutId)clearTimeout(timeoutId);const kind=err&&err.type?err.type:'unknown';setViewerStatus(kind==='peer-unavailable'?'Share code is invalid, expired, or the sharing device is offline. Generate a new code on the sharing device.':'Signaling error ['+kind+']. Check internet access, browser extensions, and try again.');try{viewerPeer.destroy();}catch(e){}viewerPeers.delete(viewerPeer);viewScreenBtn.disabled=false;});
+});
+
+
+/* Cinematic page controls */
+(function(){
+  const openBtn=document.getElementById('baashaCinematicOpen');
+  const closeBtn=document.getElementById('baashaCinematicClose');
+  const overlay=document.getElementById('baashaCinematic');
+  if(!openBtn||!closeBtn||!overlay)return;
+  function openCine(){overlay.classList.add('open');overlay.setAttribute('aria-hidden','false');document.body.classList.add('baasha-circuit');closeBtn.focus();}
+  function closeCine(){overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');document.body.classList.remove('baasha-circuit');openBtn.focus();}
+  openBtn.addEventListener('click',openCine);
+  closeBtn.addEventListener('click',closeCine);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&overlay.classList.contains('open'))closeCine();});
+})();
+
+</script>
+<script>
+(function(){
+ function isolate(){
+  document.body.classList.add('page-isolated');
+  const targets=[document.getElementById('baashaAssistant')];
+  targets.filter(Boolean).forEach(el=>el.classList.add('page-target'));
+  if(!targets.filter(Boolean).length){document.body.classList.remove('page-isolated');}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',isolate,{once:true});else isolate();
+})();
+</script>
+</body>
+</html>
