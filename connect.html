@@ -225,7 +225,7 @@ body.page-isolated main> .page-target.card,body.page-isolated main> .page-target
     <div class="connect-step"><b>03 / CONNECT</b><span>Enter the temporary share code shown on the phone into the laptop’s viewer below.</span></div>
   </div>
   <p class="notice">Bluetooth connects only to compatible Bluetooth services; it does not provide screen access. Some Android browsers cannot share the whole phone screen. If the phone does not support it, use a trusted screen-sharing app with the owner's permission.</p>
-  <button id="goToShareConnect" class="connect-action" type="button">GO TO DEVICE CONNECT / PAIR</button>
+  <a id="goToShareConnect" class="connect-action" href="./screenshare.html" style="display:inline-block;text-decoration:none">OPEN SCREEN SHARE / CODE PAGE ↗</a>
   <button id="shareLinkFromConnect" class="secondary" type="button">SHARE WEBSITE LINK TO PHONE</button>
   <div id="connectPanelStatus" class="status" role="status" aria-live="polite">Waiting to pair. No device is connected by this panel yet.</div>
 </section>
@@ -439,10 +439,7 @@ body.page-isolated main> .page-target.card,body.page-isolated main> .page-target
  const go=document.getElementById('goToShareConnect');
  const shareBtn=document.getElementById('shareLinkFromConnect');
  const panelStatus=document.getElementById('connectPanelStatus');
- if(go)go.addEventListener('click',()=>{
-   const target=document.getElementById('startScreenShare');
-   if(target){document.getElementById('shareCodeBox').scrollIntoView({behavior:'smooth',block:'center'});panelStatus.textContent='Screen-sharing controls opened below. Start sharing on the phone first; then enter its temporary code in the viewer on your laptop.';}
- });
+
  if(shareBtn)shareBtn.addEventListener('click',async()=>{
    const url=location.href;
    try{
@@ -876,7 +873,7 @@ viewScreenBtn.addEventListener('click',()=>{
 (function(){
  function isolate(){
   document.body.classList.add('page-isolated');
-  const targets=[document.getElementById('connectDevicePanel'),...Array.from(document.querySelectorAll('main>section.card')).filter(s=>{const h=s.querySelector('h2');return h&&h.textContent.includes('03 // Authorized screen-sharing console');})];
+  const targets=[document.getElementById('connectDevicePanel')];
   targets.filter(Boolean).forEach(el=>el.classList.add('page-target'));
   if(!targets.filter(Boolean).length){document.body.classList.remove('page-isolated');}
  }
